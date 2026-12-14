@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<title>Demo-sagssystem</title>
+<style>
+  :root { font-family: "Segoe UI", system-ui, sans-serif; color: #1f2933; }
+  body { margin: 0; background: #f4f6f8; }
+  header { background: #1d4ed8; color: white; padding: 14px 28px; display: flex; justify-content: space-between; align-items: center; }
+  header h1 { font-size: 20px; margin: 0; }
+  main { display: grid; grid-template-columns: 1fr 340px; gap: 24px; padding: 24px 28px; }
+  section { background: white; border-radius: 8px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  label { display: block; font-weight: 600; margin: 14px 0 6px; }
+  input, select { font: inherit; padding: 8px 10px; width: 100%; box-sizing: border-box; border: 1px solid #9aa5b1; border-radius: 6px; }
+  button { font: inherit; padding: 9px 18px; border-radius: 6px; border: none; background: #1d4ed8; color: white; cursor: pointer; }
+  button.secondary { background: #e4e7eb; color: #1f2933; }
+  button:disabled { background: #9aa5b1; cursor: not-allowed; }
+  .row { display: flex; gap: 10px; margin-top: 18px; }
+  .combo { position: relative; }
+  .combo-button { width: 100%; text-align: left; background: white; color: #1f2933; border: 1px solid #9aa5b1; }
+  .combo-list { position: absolute; z-index: 5; left: 0; right: 0; margin: 4px 0 0; padding: 4px 0; list-style: none; background: white; border: 1px solid #9aa5b1; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,.15); }
+  .combo-list li { padding: 8px 12px; cursor: pointer; }
+  .combo-list li:hover { background: #e0e8ff; }
+  #case-list { height: 260px; overflow-y: auto; border: 1px solid #e4e7eb; border-radius: 6px; }
+  #case-list div { padding: 10px 12px; border-bottom: 1px solid #f0f2f4; }
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; }
+  .modal { background: white; border-radius: 10px; padding: 24px; width: 420px; }
+  .hidden { display: none !important; }
+  #status { margin-top: 16px; padding: 12px; border-radius: 6px; background: #e3f9e5; }
+  #loading { color: #52606d; font-style: italic; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Demo-sagssystem</h1>
+  <a href="help.html" target="_blank" style="color:white" data-testid="help-link">Hjælp</a>
+</header>
+<main>
+  <section>
+    <h2>Ny sag</h2>
+    <button data-testid="new-case" id="new-case">Ny sag</button>
+    <div id="form" class="hidden">
+      <label for="title">Titel</label>
+      <input id="title" data-testid="case-title" placeholder="Skriv sagens titel">
+
+      <label for="case-type">Sagstype</label>
+      <select id="case-type" data-testid="case-type">
+        <option value="">Vælg…</option>
+        <option value="borgersag">Borgersag</option>
+        <option value="virksomhedssag">Virksomhedssag</option>
+        <option value="intern">Intern sag</option>
+      </select>
+
+      <label id="priority-label">Prioritet</label>
+      <div class="combo">
+        <button type="button" class="combo-button" data-testid="priority" role="combobox"
+                aria-labelledby="priority-label" aria-expanded="false" aria-controls="priority-list">Vælg prioritet</button>
+        <ul id="priority-list" class="combo-list hidden" role="listbox">
+          <li role="option">Lav</li>
+          <li role="option">Normal</li>
+          <li role="option">Høj</li>
+        </ul>
+      </div>
+
+      <div class="row">
+        <button data-testid="create-case" id="create" disabled>Opret sag</button>
+        <button class="secondary" id="cancel">Annuller</button>
+      </div>
+    </div>
+    <div id="status" class="hidden" data-testid="case-details"></div>
+  </section>
+  <section>
+    <h2>Seneste sager</h2>
+    <p id="loading">Henter sager…</p>
+    <div id="case-list" data-testid="case-list" class="hidden"></div>
+  </section>
+</main>
+
+<div class="modal-backdrop hidden" id="confirm" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+  <div class="modal">
+    <h3 id="confirm-title">Bekræft oprettelse</h3>
+    <p>Vil du oprette sagen <strong id="confirm-name"></strong>?</p>
+    <div class="row">
+      <button id="confirm-ok">Bekræft</button>
+      <button class="secondary" id="confirm-cancel">Tilbage</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const title = $("title"), type = $("case-type"), create = $("create");
+  let priority = "";
+
+  $("new-case").addEventListener("click", () => { $("form").classList.remove("hidden"); title.focus(); });
+  const update = () => { create.disabled = !(title.value.trim() && type.value); };
+  title.addEventListener("input", update);
+  type.addEventListener("change", update);
+
+  const comboButton = document.querySelector(".combo-button"), comboList = $("priority-list");
+  comboButton.addEventListener("click", () => {
+    const open = comboList.classList.toggle("hidden") === false;
+    comboButton.setAttribute("aria-expanded", String(open));
+  });
+  comboList.querySelectorAll("li").forEach((li) => li.addEventListener("click", () => {
+    priority = li.textContent; comboButton.textContent = priority;
+    comboList.classList.add("hidden"); comboButton.setAttribute("aria-expanded", "false");
+  }));
+
+  create.addEventListener("click", () => { $("confirm-name").textContent = title.value; $("confirm").classList.remove("hidden"); });
+  $("confirm-cancel").addEventListener("click", () => $("confirm").classList.add("hidden"));
+  $("cancel").addEventListener("click", () => { $("form").classList.add("hidden"); });
+  $("confirm-ok").addEventListener("click", () => {
+    $("confirm").classList.add("hidden");
+    // Simulate a slow server.
+    setTimeout(() => {
+      const status = $("status");
+      status.textContent = `Sagen "${title.value}" (${type.options[type.selectedIndex].text}, prioritet ${priority || "ikke valgt"}) er oprettet.`;
+      status.classList.remove("hidden");
+      const row = document.createElement("div");
+      row.textContent = title.value; row.dataset.testid = "new-row";
+      $("case-list").prepend(row);
+    }, 800);
+  });
+
+  // Delayed loading of a long, scrollable list.
+  setTimeout(() => {
+    const list = $("case-list");
+    for (let i = 1; i <= 40; i++) {
+      const row = document.createElement("div");
+      row.textContent = `Sag 2026-${String(i).padStart(4, "0")} – Ældre sag nr. ${i}`;
+      list.appendChild(row);
+    }
+    $("loading").classList.add("hidden"); list.classList.remove("hidden");
+  }, 1500);
+</script>
+</body>
+</html>

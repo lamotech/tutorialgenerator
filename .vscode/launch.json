@@ -1,0 +1,75 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "TutorialGen: Validate current tutorial",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "tutorial_generator",
+      "args": ["validate", "${file}"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "TutorialGen: Generate narration (current tutorial)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "tutorial_generator",
+      "args": ["speech", "${file}"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "TutorialGen: Preview current tutorial",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "tutorial_generator",
+      "args": ["preview", "${file}"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "TutorialGen: Preview current tutorial (mock speech)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "tutorial_generator",
+      "args": ["preview", "${file}", "--mock-speech"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "TutorialGen: Generate current tutorial",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "tutorial_generator",
+      "args": ["generate", "${file}"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "TutorialGen: Environment diagnostics (doctor)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "tutorial_generator",
+      "args": ["doctor"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "TutorialGen: Run tests",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": ["-q"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": false
+    }
+  ]
+}

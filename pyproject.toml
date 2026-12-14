@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tutorial-generator"
+version = "1.0.0"
+description = "Automated production of narrated software tutorial videos (Playwright, pywinauto, Azure AI Speech, OBS, FFmpeg)."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.12"
+authors = [{ name = "TutorialGenerator contributors" }]
+classifiers = [
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Operating System :: Microsoft :: Windows :: Windows 11",
+    "Topic :: Multimedia :: Video",
+]
+dependencies = [
+    "pydantic>=2.7,<3",
+    "PyYAML>=6.0",
+    "typer>=0.12",
+    "rich>=13.7",
+    "python-dotenv>=1.0",
+    "playwright>=1.45",
+    "PyAutoGUI>=0.9.54",
+    "pywinauto>=0.6.8; sys_platform == 'win32'",
+    "opencv-python>=4.9",
+    "numpy>=1.26",
+    "mss>=9.0",
+    "azure-cognitiveservices-speech>=1.38",
+    "obsws-python>=1.7",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+tutorialgen = "tutorial_generator.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "integration: requires external services or a real desktop (opt-in via --integration)",
+    "azure: real Azure Speech (needs AZURE_SPEECH_KEY/AZURE_SPEECH_REGION)",
+    "obs: real OBS Studio with WebSocket enabled",
+    "desktop: real Windows desktop automation (moves the mouse)",
+    "browser: real browser via Playwright",
+    "ffmpeg: real FFmpeg/FFprobe binaries",
+]

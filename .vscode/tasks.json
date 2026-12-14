@@ -1,0 +1,60 @@
+{
+  "version": "2.0.0",
+  "options": {
+    "env": { "PYTHONUTF8": "1" }
+  },
+  "tasks": [
+    {
+      "label": "TutorialGen: Validate current tutorial",
+      "type": "process",
+      "command": "${workspaceFolder}/.venv/Scripts/tutorialgen.exe",
+      "args": ["validate", "${file}"],
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "TutorialGen: Generate narration",
+      "type": "process",
+      "command": "${workspaceFolder}/.venv/Scripts/tutorialgen.exe",
+      "args": ["speech", "${file}"],
+      "problemMatcher": []
+    },
+    {
+      "label": "TutorialGen: Preview current tutorial",
+      "type": "process",
+      "command": "${workspaceFolder}/.venv/Scripts/tutorialgen.exe",
+      "args": ["preview", "${file}"],
+      "problemMatcher": []
+    },
+    {
+      "label": "TutorialGen: Generate current tutorial",
+      "type": "process",
+      "command": "${workspaceFolder}/.venv/Scripts/tutorialgen.exe",
+      "args": ["generate", "${file}"],
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "TutorialGen: Environment diagnostics",
+      "type": "process",
+      "command": "${workspaceFolder}/.venv/Scripts/tutorialgen.exe",
+      "args": ["doctor"],
+      "problemMatcher": []
+    },
+    {
+      "label": "TutorialGen: Regenerate YAML schemas",
+      "type": "process",
+      "command": "${workspaceFolder}/.venv/Scripts/tutorialgen.exe",
+      "args": ["schema"],
+      "problemMatcher": []
+    },
+    {
+      "label": "TutorialGen: Run tests",
+      "type": "process",
+      "command": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "args": ["-m", "pytest", "-q"],
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    }
+  ]
+}

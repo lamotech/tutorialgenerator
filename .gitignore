@@ -1,0 +1,30 @@
+# Secrets
+.env
+*.env
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+.pytest_cache/
+
+# Generated content
+cache/speech/*
+!cache/speech/.gitkeep
+output/*
+!output/.gitkeep
+logs/*
+!logs/.gitkeep
+
+# Editors / OS
+.idea/
+Thumbs.db
+.DS_Store
+
+# Persistent browser profile (contains login cookies)
+.browser-profile/

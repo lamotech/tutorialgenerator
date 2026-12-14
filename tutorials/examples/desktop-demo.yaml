@@ -1,0 +1,61 @@
+# yaml-language-server: $schema=../../schemas/tutorial.schema.json
+# Desktop automation example. Uses Windows Notepad so it runs on any Windows 11
+# machine; for Euro-Office set EURO_OFFICE_EXECUTABLE and adapt the window regex
+# and targets (use `tutorialgen inspect desktop` to find automation IDs).
+version: 1
+
+id: desktop-demo
+title: "Skriv en note i Notesblok"
+description: "Demonstrates desktop.launch, UI Automation targets, Unicode typing and key combinations."
+language: da-DK
+tags: [example, desktop]
+
+variables:
+  editor: "notepad.exe"
+  window_regex: ".*(Notesblok|Notepad).*"
+
+setup:
+  - action: desktop.launch
+    executable: "${editor}"
+    window_title_regex: "${window_regex}"
+
+  - action: desktop.maximize
+    window_title_regex: "${window_regex}"
+
+steps:
+  - id: intro
+    narration: >
+      I denne video skriver vi en kort note.
+    wait_after: 0.5
+
+  - id: type-text
+    narration: >
+      Klik i tekstfeltet <bookmark mark="click_editor"/> og skriv en tekst med danske bogstaver.
+      <bookmark mark="type"/>
+    actions:
+      - action: desktop.click
+        at: click_editor
+        window_title_regex: "${window_regex}"
+        target:
+          control_type: Document
+      - action: desktop.type
+        at: type
+        text: "Blåbærgrød med æbler og ørred – ÆØÅ æøå."
+
+  - id: select-all
+    narration: >
+      Med genvejen Control A <bookmark mark="select"/> markeres hele teksten.
+    actions:
+      - action: keyboard.press
+        at: select
+        keys: ["ctrl", "a"]
+
+  - id: outro
+    narration: Det var det. Tak fordi du så med.
+    wait_after: 1
+
+teardown:
+  # Close without saving: Ctrl+W/Alt+F4 would show a save dialog, so terminate our own process.
+  - action: desktop.close
+    window_title_regex: "${window_regex}"
+    force: true

@@ -1,0 +1,67 @@
+# yaml-language-server: $schema=../schemas/profile.schema.json
+# Global defaults shared by all tutorials. Tutorials override individual values;
+# command-line options override both.
+language: da-DK
+
+speech:
+  provider: azure
+  voice: da-DK-ChristelNeural
+  rate: "-10%"
+  pitch: "0%"
+  cache: true
+  mode: postprocess
+  pronunciations:
+    OpenCase: "Open Case"
+    Nextcloud: "Next cloud"
+    Euro-Office: "Euro Office"
+    ESDH: "E S D H"
+    KLE: "K L E"
+
+browser:
+  engine: chromium
+  headless: false
+  maximize: true
+  zoom: 100
+  interaction: physical
+
+mouse:
+  movement_duration: 0.7
+  movement_style: ease_in_out
+  highlight_clicks: true
+  highlight_color: "#FFCC00"
+  highlight_radius: 24
+  highlight_duration: 0.4
+
+keyboard:
+  typing_delay_ms: 65
+
+recording:
+  provider: obs
+  scene: Tutorial
+  width: 1920
+  height: 1080
+  fps: 30
+  format: mkv
+
+video:
+  format: mp4
+  codec: libx264
+  quality: 20
+  audio_codec: aac
+  audio_bitrate: 192k
+  subtitles: true
+  burn_subtitles: false
+  # Inaudible white noise (RMS dBFS, e.g. -70) under the audio keeps speakers/headsets that
+  # sleep during silence from clipping the first syllable of each sentence. null = off.
+  noise_floor: -70
+
+timing:
+  default_action_delay: 0.5
+  default_step_delay: 0.8
+  default_timeout: 30
+  initial_delay: 1
+  final_delay: 2
+
+output:
+  directory: output
+  keep_raw_recording: false

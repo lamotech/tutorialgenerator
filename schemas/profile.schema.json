@@ -1,0 +1,1091 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tutorialgen://schemas/profile.schema.json",
+  "title": "Settings",
+  "$defs": {
+    "BrandingSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "intro": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Video inserted before the recording.",
+          "title": "Intro"
+        },
+        "outro": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Video appended after the recording.",
+          "title": "Outro"
+        },
+        "watermark": {
+          "$ref": "#/$defs/WatermarkSettings"
+        },
+        "music": {
+          "$ref": "#/$defs/MusicSettings"
+        }
+      },
+      "title": "BrandingSettings",
+      "type": "object"
+    },
+    "BrowserSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "default": "chromium",
+          "description": "Browser: Playwright Chromium, installed Google Chrome or Microsoft Edge.",
+          "enum": [
+            "chromium",
+            "chrome",
+            "msedge"
+          ],
+          "title": "Engine",
+          "type": "string"
+        },
+        "headless": {
+          "default": false,
+          "description": "Run headless (only sensible with interaction: playwright).",
+          "title": "Headless",
+          "type": "boolean"
+        },
+        "maximize": {
+          "default": true,
+          "description": "Start the browser window maximized.",
+          "title": "Maximize",
+          "type": "boolean"
+        },
+        "zoom": {
+          "default": 100,
+          "description": "Browser zoom level in percent.",
+          "maximum": 500,
+          "minimum": 25,
+          "title": "Zoom",
+          "type": "integer"
+        },
+        "interaction": {
+          "default": "physical",
+          "description": "'physical' moves the real cursor (visible in recordings); 'playwright' uses synthetic input.",
+          "enum": [
+            "physical",
+            "playwright"
+          ],
+          "title": "Interaction",
+          "type": "string"
+        },
+        "typing": {
+          "default": "playwright",
+          "description": "How browser.type enters text: Playwright key events or OS-level keyboard input.",
+          "enum": [
+            "playwright",
+            "os"
+          ],
+          "title": "Typing",
+          "type": "string"
+        },
+        "test_id_attribute": {
+          "default": "data-testid",
+          "description": "Attribute used by 'test_id' targets.",
+          "title": "Test Id Attribute",
+          "type": "string"
+        },
+        "window_size": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "[width, height] when not maximized.",
+          "title": "Window Size"
+        },
+        "window_position": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "[x, y] window position when not maximized.",
+          "title": "Window Position"
+        },
+        "locale": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Browser locale, e.g. da-DK.",
+          "title": "Locale"
+        },
+        "args": {
+          "description": "Extra browser command-line arguments.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Args",
+          "type": "array"
+        },
+        "user_data_dir": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Use a persistent profile directory.",
+          "title": "User Data Dir"
+        },
+        "ignore_https_errors": {
+          "default": false,
+          "description": "Ignore TLS certificate errors (demo environments).",
+          "title": "Ignore Https Errors",
+          "type": "boolean"
+        },
+        "slow_mo": {
+          "default": 0,
+          "description": "Playwright slow-motion delay in milliseconds.",
+          "minimum": 0,
+          "title": "Slow Mo",
+          "type": "number"
+        },
+        "stability_timeout": {
+          "default": 2.0,
+          "description": "Max seconds to wait for an element to stop moving.",
+          "exclusiveMinimum": 0,
+          "title": "Stability Timeout",
+          "type": "number"
+        }
+      },
+      "title": "BrowserSettings",
+      "type": "object"
+    },
+    "DesktopSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "backend": {
+          "default": "uia",
+          "description": "pywinauto backend; UI Automation is preferred.",
+          "enum": [
+            "uia",
+            "win32"
+          ],
+          "title": "Backend",
+          "type": "string"
+        },
+        "close_owned_on_failure": {
+          "default": true,
+          "description": "Close applications launched by this run when it fails.",
+          "title": "Close Owned On Failure",
+          "type": "boolean"
+        }
+      },
+      "title": "DesktopSettings",
+      "type": "object"
+    },
+    "KeyboardSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "typing_delay_ms": {
+          "default": 65,
+          "description": "Delay between typed characters in milliseconds.",
+          "maximum": 2000,
+          "minimum": 0,
+          "title": "Typing Delay Ms",
+          "type": "integer"
+        },
+        "jitter": {
+          "default": 0.25,
+          "description": "Random variation of the typing delay (fraction).",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Jitter",
+          "type": "number"
+        },
+        "unicode_method": {
+          "default": "sendinput",
+          "description": "Unicode input mechanism: Windows SendInput (default) or clipboard paste (clipboard is restored).",
+          "enum": [
+            "sendinput",
+            "clipboard"
+          ],
+          "title": "Unicode Method",
+          "type": "string"
+        }
+      },
+      "title": "KeyboardSettings",
+      "type": "object"
+    },
+    "MouseSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "movement_duration": {
+          "default": 0.7,
+          "description": "Default duration of cursor movements in seconds.",
+          "minimum": 0,
+          "title": "Movement Duration",
+          "type": "number"
+        },
+        "movement_style": {
+          "default": "ease_in_out",
+          "description": "Easing curve for cursor movements.",
+          "enum": [
+            "linear",
+            "ease_in",
+            "ease_out",
+            "ease_in_out"
+          ],
+          "title": "Movement Style",
+          "type": "string"
+        },
+        "curvature": {
+          "default": 0.08,
+          "description": "Arc of movements relative to distance (0 = straight).",
+          "maximum": 0.5,
+          "minimum": 0,
+          "title": "Curvature",
+          "type": "number"
+        },
+        "highlight_clicks": {
+          "default": true,
+          "description": "Show an expanding circle on every click.",
+          "title": "Highlight Clicks",
+          "type": "boolean"
+        },
+        "highlight_color": {
+          "default": "#FFCC00",
+          "description": "Click highlight colour (#RRGGBB or #RRGGBBAA).",
+          "title": "Highlight Color",
+          "type": "string"
+        },
+        "highlight_radius": {
+          "default": 24,
+          "description": "Highlight radius in logical pixels.",
+          "maximum": 200,
+          "minimum": 4,
+          "title": "Highlight Radius",
+          "type": "integer"
+        },
+        "highlight_duration": {
+          "default": 0.4,
+          "description": "Highlight duration in seconds.",
+          "exclusiveMinimum": 0,
+          "maximum": 5,
+          "title": "Highlight Duration",
+          "type": "number"
+        },
+        "click_hold": {
+          "default": 0.06,
+          "description": "Seconds a button is held down during a click.",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Click Hold",
+          "type": "number"
+        },
+        "double_click_interval": {
+          "default": 0.1,
+          "description": "Seconds between double-click clicks.",
+          "maximum": 0.4,
+          "minimum": 0.02,
+          "title": "Double Click Interval",
+          "type": "number"
+        },
+        "pre_move_margin": {
+          "default": 0.15,
+          "description": "Extra seconds reserved before a scheduled click for locating the target.",
+          "minimum": 0,
+          "title": "Pre Move Margin",
+          "type": "number"
+        }
+      },
+      "title": "MouseSettings",
+      "type": "object"
+    },
+    "MusicSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Mix background music under the narration.",
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Audio file to loop as background music.",
+          "title": "Path"
+        },
+        "volume": {
+          "default": 0.12,
+          "description": "Music volume relative to narration.",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Volume",
+          "type": "number"
+        }
+      },
+      "title": "MusicSettings",
+      "type": "object"
+    },
+    "OutputSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "directory": {
+          "default": "output",
+          "description": "Root directory for run outputs.",
+          "title": "Directory",
+          "type": "string"
+        },
+        "keep_raw_recording": {
+          "default": false,
+          "description": "Keep raw-recording.* after a successful composition.",
+          "title": "Keep Raw Recording",
+          "type": "boolean"
+        },
+        "diagnostics_directory": {
+          "default": "logs/diagnostics",
+          "description": "Where failure screenshots are stored.",
+          "title": "Diagnostics Directory",
+          "type": "string"
+        }
+      },
+      "title": "OutputSettings",
+      "type": "object"
+    },
+    "PronunciationEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "alias": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Text spoken instead of the word (SSML <sub alias>).",
+          "title": "Alias"
+        },
+        "phoneme": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Phonetic transcription (SSML <phoneme ph>).",
+          "title": "Phoneme"
+        },
+        "alphabet": {
+          "default": "ipa",
+          "description": "Phonetic alphabet for 'phoneme'.",
+          "enum": [
+            "ipa",
+            "sapi",
+            "ups",
+            "x-sampa"
+          ],
+          "title": "Alphabet",
+          "type": "string"
+        },
+        "case_sensitive": {
+          "default": true,
+          "description": "Match the word case-sensitively.",
+          "title": "Case Sensitive",
+          "type": "boolean"
+        }
+      },
+      "title": "PronunciationEntry",
+      "type": "object"
+    },
+    "RecordingSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "default": "obs",
+          "description": "Recording provider.",
+          "enum": [
+            "obs",
+            "none"
+          ],
+          "title": "Provider",
+          "type": "string"
+        },
+        "scene": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "Tutorial",
+          "description": "OBS scene to record. null keeps the current scene.",
+          "title": "Scene"
+        },
+        "restore_scene": {
+          "default": true,
+          "description": "Switch back to the previous OBS scene after recording.",
+          "title": "Restore Scene",
+          "type": "boolean"
+        },
+        "width": {
+          "default": 1920,
+          "description": "Expected recording width (OBS output resolution).",
+          "minimum": 160,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "default": 1080,
+          "description": "Expected recording height (OBS output resolution).",
+          "minimum": 120,
+          "title": "Height",
+          "type": "integer"
+        },
+        "fps": {
+          "default": 30,
+          "description": "Expected recording frame rate.",
+          "maximum": 240,
+          "minimum": 1,
+          "title": "Fps",
+          "type": "integer"
+        },
+        "format": {
+          "default": "mkv",
+          "description": "Expected OBS recording container.",
+          "enum": [
+            "mkv",
+            "mp4",
+            "mov",
+            "flv"
+          ],
+          "title": "Format",
+          "type": "string"
+        },
+        "strict_resolution": {
+          "default": false,
+          "description": "Fail (instead of warn) when OBS resolution/fps differ.",
+          "title": "Strict Resolution",
+          "type": "boolean"
+        },
+        "start_timeout": {
+          "default": 15,
+          "description": "Seconds to wait for OBS to start recording.",
+          "exclusiveMinimum": 0,
+          "title": "Start Timeout",
+          "type": "number"
+        },
+        "stop_timeout": {
+          "default": 60,
+          "description": "Seconds to wait for OBS to finalize the recording.",
+          "exclusiveMinimum": 0,
+          "title": "Stop Timeout",
+          "type": "number"
+        }
+      },
+      "title": "RecordingSettings",
+      "type": "object"
+    },
+    "SecuritySettings": {
+      "additionalProperties": false,
+      "properties": {
+        "allowed_hosts": {
+          "description": "If set, browser navigation is limited to these hosts ('*.example.com').",
+          "items": {
+            "type": "string"
+          },
+          "title": "Allowed Hosts",
+          "type": "array"
+        },
+        "allow_file_urls": {
+          "default": true,
+          "description": "Allow file:// navigation (local test pages).",
+          "title": "Allow File Urls",
+          "type": "boolean"
+        },
+        "secret_env_patterns": {
+          "description": "Environment variables whose names contain these words are redacted from logs.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Secret Env Patterns",
+          "type": "array"
+        }
+      },
+      "title": "SecuritySettings",
+      "type": "object"
+    },
+    "SpeechSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "default": "azure",
+          "description": "Speech provider. 'mock' produces silent audio with estimated timing (no Azure needed).",
+          "enum": [
+            "azure",
+            "mock"
+          ],
+          "title": "Provider",
+          "type": "string"
+        },
+        "voice": {
+          "default": "da-DK-ChristelNeural",
+          "description": "Azure neural voice name, e.g. da-DK-JeppeNeural.",
+          "title": "Voice",
+          "type": "string"
+        },
+        "rate": {
+          "default": "0%",
+          "description": "Speaking rate, e.g. '-10%', 'slow'.",
+          "title": "Rate",
+          "type": "string"
+        },
+        "pitch": {
+          "default": "0%",
+          "description": "Pitch, e.g. '+5%', '-2st', 'low'.",
+          "title": "Pitch",
+          "type": "string"
+        },
+        "volume": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Volume, e.g. '+10%', 'loud'. Omitted when not set.",
+          "title": "Volume"
+        },
+        "cache": {
+          "default": true,
+          "description": "Reuse previously synthesized narration.",
+          "title": "Cache",
+          "type": "boolean"
+        },
+        "cache_dir": {
+          "default": "cache/speech",
+          "description": "Speech cache directory (relative to the project root).",
+          "title": "Cache Dir",
+          "type": "string"
+        },
+        "mode": {
+          "default": "postprocess",
+          "description": "'postprocess': narration is added to the video afterwards; 'live': also played during execution.",
+          "enum": [
+            "postprocess",
+            "live"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "sample_rate": {
+          "default": 48000,
+          "description": "PCM WAV sample rate (mono, 16-bit).",
+          "enum": [
+            16000,
+            24000,
+            48000
+          ],
+          "title": "Sample Rate",
+          "type": "integer"
+        },
+        "max_retries": {
+          "default": 4,
+          "description": "Retries for transient Azure failures.",
+          "maximum": 10,
+          "minimum": 0,
+          "title": "Max Retries",
+          "type": "integer"
+        },
+        "retry_base_delay": {
+          "default": 1.0,
+          "description": "Initial exponential backoff delay in seconds.",
+          "exclusiveMinimum": 0,
+          "title": "Retry Base Delay",
+          "type": "number"
+        },
+        "timeout": {
+          "default": 60.0,
+          "description": "Timeout for one synthesis request in seconds.",
+          "exclusiveMinimum": 0,
+          "title": "Timeout",
+          "type": "number"
+        },
+        "pronunciations": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PronunciationEntry"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "description": "Pronunciation dictionary. A string value is an alias; an object may give alias or phoneme.",
+          "title": "Pronunciations",
+          "type": "object"
+        }
+      },
+      "title": "SpeechSettings",
+      "type": "object"
+    },
+    "SubtitleSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "max_chars_per_line": {
+          "default": 42,
+          "description": "Maximum characters per subtitle line.",
+          "maximum": 100,
+          "minimum": 10,
+          "title": "Max Chars Per Line",
+          "type": "integer"
+        },
+        "max_lines": {
+          "default": 2,
+          "description": "Maximum lines per subtitle cue.",
+          "maximum": 4,
+          "minimum": 1,
+          "title": "Max Lines",
+          "type": "integer"
+        },
+        "min_duration": {
+          "default": 1.0,
+          "description": "Minimum cue display duration in seconds.",
+          "minimum": 0.2,
+          "title": "Min Duration",
+          "type": "number"
+        },
+        "max_duration": {
+          "default": 7.0,
+          "description": "Maximum cue display duration in seconds.",
+          "minimum": 1,
+          "title": "Max Duration",
+          "type": "number"
+        },
+        "font_size": {
+          "default": 22,
+          "description": "Font size for burned-in subtitles.",
+          "maximum": 96,
+          "minimum": 8,
+          "title": "Font Size",
+          "type": "integer"
+        }
+      },
+      "title": "SubtitleSettings",
+      "type": "object"
+    },
+    "TimingSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "default_action_delay": {
+          "default": 0.5,
+          "description": "Pause before each sequential action in a step.",
+          "minimum": 0,
+          "title": "Default Action Delay",
+          "type": "number"
+        },
+        "default_step_delay": {
+          "default": 0.8,
+          "description": "Pause after each step (unless wait_after is set).",
+          "minimum": 0,
+          "title": "Default Step Delay",
+          "type": "number"
+        },
+        "default_timeout": {
+          "default": 30,
+          "description": "Default timeout for waits and element lookups (seconds).",
+          "exclusiveMinimum": 0,
+          "title": "Default Timeout",
+          "type": "number"
+        },
+        "initial_delay": {
+          "default": 1,
+          "description": "Recorded pause before the first step.",
+          "minimum": 0,
+          "title": "Initial Delay",
+          "type": "number"
+        },
+        "final_delay": {
+          "default": 2,
+          "description": "Recorded pause after the last step.",
+          "minimum": 0,
+          "title": "Final Delay",
+          "type": "number"
+        },
+        "sync_tolerance": {
+          "default": 0.25,
+          "description": "Timing deviation (seconds) reported as a warning.",
+          "minimum": 0,
+          "title": "Sync Tolerance",
+          "type": "number"
+        },
+        "retries": {
+          "default": 0,
+          "description": "Default retries; applied only to non-destructive actions.",
+          "maximum": 10,
+          "minimum": 0,
+          "title": "Retries",
+          "type": "integer"
+        },
+        "retry_delay": {
+          "default": 1.0,
+          "description": "Seconds between retries.",
+          "minimum": 0,
+          "title": "Retry Delay",
+          "type": "number"
+        }
+      },
+      "title": "TimingSettings",
+      "type": "object"
+    },
+    "VideoSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "const": "mp4",
+          "default": "mp4",
+          "description": "Output container.",
+          "title": "Format",
+          "type": "string"
+        },
+        "codec": {
+          "default": "libx264",
+          "description": "FFmpeg H.264 encoder (libx264, h264_nvenc, h264_qsv, ...).",
+          "title": "Codec",
+          "type": "string"
+        },
+        "quality": {
+          "default": 20,
+          "description": "Constant quality (CRF for libx264). Lower is better.",
+          "maximum": 51,
+          "minimum": 0,
+          "title": "Quality",
+          "type": "integer"
+        },
+        "preset": {
+          "default": "medium",
+          "description": "Encoder preset.",
+          "title": "Preset",
+          "type": "string"
+        },
+        "audio_codec": {
+          "const": "aac",
+          "default": "aac",
+          "description": "Audio codec.",
+          "title": "Audio Codec",
+          "type": "string"
+        },
+        "audio_bitrate": {
+          "default": "192k",
+          "description": "Audio bitrate.",
+          "title": "Audio Bitrate",
+          "type": "string"
+        },
+        "audio_sample_rate": {
+          "default": 48000,
+          "description": "Output audio sample rate.",
+          "title": "Audio Sample Rate",
+          "type": "integer"
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Output width; defaults to recording.width.",
+          "title": "Width"
+        },
+        "height": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Output height; defaults to recording.height.",
+          "title": "Height"
+        },
+        "fps": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Output frame rate; defaults to recording.fps.",
+          "title": "Fps"
+        },
+        "subtitles": {
+          "default": true,
+          "description": "Generate SRT and WebVTT files.",
+          "title": "Subtitles",
+          "type": "boolean"
+        },
+        "embed_subtitles": {
+          "default": true,
+          "description": "Embed a soft subtitle track in the MP4.",
+          "title": "Embed Subtitles",
+          "type": "boolean"
+        },
+        "burn_subtitles": {
+          "default": false,
+          "description": "Burn subtitles into the picture.",
+          "title": "Burn Subtitles",
+          "type": "boolean"
+        },
+        "normalize_audio": {
+          "default": true,
+          "description": "Apply EBU R128 loudness normalization to narration.",
+          "title": "Normalize Audio",
+          "type": "boolean"
+        },
+        "loudness_target": {
+          "default": -16.0,
+          "description": "Integrated loudness target in LUFS.",
+          "maximum": -5,
+          "minimum": -40,
+          "title": "Loudness Target",
+          "type": "number"
+        },
+        "keep_recording_audio": {
+          "default": false,
+          "description": "Mix the recording's own audio track into the output.",
+          "title": "Keep Recording Audio",
+          "type": "boolean"
+        },
+        "noise_floor": {
+          "anyOf": [
+            {
+              "maximum": -50,
+              "minimum": -90,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Add inaudible white noise at this RMS level (dBFS, e.g. -70) under the main video's audio, so audio devices that power down during digital silence do not clip the first syllable of the next sentence. null = off.",
+          "title": "Noise Floor"
+        },
+        "ffmpeg_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Path to ffmpeg (defaults to PATH lookup).",
+          "title": "Ffmpeg Path"
+        },
+        "ffprobe_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Path to ffprobe (defaults to PATH lookup).",
+          "title": "Ffprobe Path"
+        }
+      },
+      "title": "VideoSettings",
+      "type": "object"
+    },
+    "WatermarkSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Overlay a logo watermark.",
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "image": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Watermark image (PNG with alpha recommended).",
+          "title": "Image"
+        },
+        "position": {
+          "default": "bottom-right",
+          "enum": [
+            "top-left",
+            "top-right",
+            "bottom-left",
+            "bottom-right"
+          ],
+          "title": "Position",
+          "type": "string"
+        },
+        "opacity": {
+          "default": 0.7,
+          "description": "Watermark opacity.",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Opacity",
+          "type": "number"
+        },
+        "margin": {
+          "default": 20,
+          "description": "Distance from the video edges in pixels.",
+          "minimum": 0,
+          "title": "Margin",
+          "type": "integer"
+        },
+        "width": {
+          "anyOf": [
+            {
+              "minimum": 8,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Scale the watermark to this width in pixels.",
+          "title": "Width"
+        }
+      },
+      "title": "WatermarkSettings",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Effective configuration (also the format of profile files).",
+  "properties": {
+    "language": {
+      "default": "da-DK",
+      "description": "Narration language (BCP-47).",
+      "title": "Language",
+      "type": "string"
+    },
+    "speech": {
+      "$ref": "#/$defs/SpeechSettings"
+    },
+    "browser": {
+      "$ref": "#/$defs/BrowserSettings"
+    },
+    "mouse": {
+      "$ref": "#/$defs/MouseSettings"
+    },
+    "keyboard": {
+      "$ref": "#/$defs/KeyboardSettings"
+    },
+    "desktop": {
+      "$ref": "#/$defs/DesktopSettings"
+    },
+    "recording": {
+      "$ref": "#/$defs/RecordingSettings"
+    },
+    "video": {
+      "$ref": "#/$defs/VideoSettings"
+    },
+    "subtitles": {
+      "$ref": "#/$defs/SubtitleSettings"
+    },
+    "timing": {
+      "$ref": "#/$defs/TimingSettings"
+    },
+    "output": {
+      "$ref": "#/$defs/OutputSettings"
+    },
+    "branding": {
+      "$ref": "#/$defs/BrandingSettings"
+    },
+    "security": {
+      "$ref": "#/$defs/SecuritySettings"
+    }
+  },
+  "type": "object"
+}

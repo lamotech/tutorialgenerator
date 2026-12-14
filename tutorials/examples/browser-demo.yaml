@@ -1,0 +1,119 @@
+# yaml-language-server: $schema=../../schemas/tutorial.schema.json
+# Complete browser tutorial against the local test page (tests/fixtures/demo-app).
+# Runs without network access. Try:  tutorialgen preview tutorials/examples/browser-demo.yaml --mock-speech
+version: 1
+
+id: browser-demo
+title: "Opret en sag i demo-systemet"
+description: "Buttons, inputs, native and custom dropdowns, modal dialog, delayed loading, scrolling and tabs."
+language: da-DK
+tags: [example, browser]
+
+variables:
+  app_url: "${project_root_uri}/tests/fixtures/demo-app/index.html"
+  case_title: "Ansøgning om byggetilladelse – Østergade 7, Århus"
+
+security:
+  allowed_hosts: [localhost]
+  allow_file_urls: true
+
+setup:
+  - action: browser.launch
+  - action: browser.goto
+    url: "${app_url}"
+  - action: browser.wait_for
+    target: { test_id: new-case }
+
+steps:
+  - id: intro
+    narration: >
+      Velkommen. I denne video opretter vi en sag i demo-systemet.
+    wait_after: 0.5
+
+  - id: open-form
+    narration: >
+      Klik på knappen <bookmark mark="new_case"/> Ny sag for at åbne formularen.
+    actions:
+      - action: browser.click
+        at: new_case
+        target: { role: button, name: "Ny sag" }
+        expect:
+          target: { label: "Titel" }
+          visible: true
+
+  - id: enter-title
+    narration: >
+      Skriv en titel. <bookmark mark="type_title"/> Danske bogstaver som æ, ø og å virker også.
+    actions:
+      - action: browser.type
+        at: type_title
+        target: { label: "Titel" }
+        text: "${case_title}"
+
+  - id: choose-type
+    narration: >
+      Vælg sagstypen <bookmark mark="select_type"/> Borgersag i listen.
+    actions:
+      - action: browser.select
+        at: select_type
+        target: { test_id: case-type }
+        label: "Borgersag"
+
+  - id: choose-priority
+    narration: >
+      Prioriteten vælges i en brugerdefineret liste. <bookmark mark="priority"/>
+      Vi vælger Høj.
+    actions:
+      - action: browser.select
+        at: priority
+        target: { role: combobox, name: "Prioritet" }
+        value: "Høj"
+
+  - id: create
+    narration: >
+      Klik på <bookmark mark="create"/> Opret sag, og bekræft i dialogen. <bookmark mark="confirm"/>
+    actions:
+      - action: browser.click
+        at: create
+        target: { test_id: create-case }
+      - action: browser.click
+        at: confirm
+        target: { role: button, name: "Bekræft" }
+      - action: browser.wait_for
+        target: { test_id: case-details }
+      - action: browser.assert
+        target: { test_id: case-details }
+        contains_text: "er oprettet"
+
+  - id: scroll-list
+    narration: >
+      Listen over seneste sager kan rulles. <bookmark mark="scroll"/>
+    actions:
+      - action: browser.scroll
+        at: scroll
+        target: { test_id: case-list }
+        delta_y: 400
+        duration: 1.0
+
+  - id: help-tab
+    narration: >
+      Hjælpen åbner i en ny fane. <bookmark mark="help"/>
+    actions:
+      - action: browser.click
+        at: help
+        target: { test_id: help-link }
+      - action: browser.switch_tab
+        url_contains: help.html
+        wait_timeout: 5
+      - action: browser.assert
+        target: { test_id: help-text }
+        visible: true
+      - action: browser.switch_tab
+        index: 0
+
+  - id: outro
+    narration: Det var det. Tak fordi du så med.
+    wait_after: 1
+
+teardown:
+  - action: browser.close

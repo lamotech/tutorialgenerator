@@ -1,0 +1,7 @@
+# Install FFmpeg and ffprobe and add them to PATH.
+winget install --id Gyan.FFmpeg -e
+
+# Test
+ffmpeg -version
+ffprobe -version
+.venv\Scripts\tutorialgen doctor
