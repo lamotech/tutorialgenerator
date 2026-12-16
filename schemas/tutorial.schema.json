@@ -5801,6 +5801,18 @@
           "title": "Grayscale",
           "type": "boolean"
         },
+        "dx": {
+          "default": 0,
+          "description": "Pixels to the right of the match's centre to point at (negative = left).",
+          "title": "Dx",
+          "type": "integer"
+        },
+        "dy": {
+          "default": 0,
+          "description": "Pixels below the match's centre to point at (negative = above), e.g. to click in the line under a piece of text.",
+          "title": "Dy",
+          "type": "integer"
+        },
         "button": {
           "default": "left",
           "enum": [
@@ -6013,6 +6025,18 @@
           "description": "Match in grayscale (more tolerant, less precise).",
           "title": "Grayscale",
           "type": "boolean"
+        },
+        "dx": {
+          "default": 0,
+          "description": "Pixels to the right of the match's centre to point at (negative = left).",
+          "title": "Dx",
+          "type": "integer"
+        },
+        "dy": {
+          "default": 0,
+          "description": "Pixels below the match's centre to point at (negative = above), e.g. to click in the line under a piece of text.",
+          "title": "Dy",
+          "type": "integer"
         },
         "pre_move": {
           "default": true,
@@ -6381,6 +6405,14 @@
           "maximum": 1,
           "minimum": 0,
           "title": "Jitter",
+          "type": "number"
+        },
+        "click_settle": {
+          "default": 0.3,
+          "description": "Pause between clicking into a field and typing. Some web apps move focus or reset the field right after the click, which would swallow the first keystrokes.",
+          "maximum": 5,
+          "minimum": 0,
+          "title": "Click Settle",
           "type": "number"
         },
         "unicode_method": {

@@ -16,6 +16,9 @@ speech:
     Euro-Office: "Euro Office"
     ESDH: "E S D H"
     KLE: "K L E"
+    Adviseringer:
+      alias: "Adviséringer"
+      case_sensitive: false
 
 browser:
   engine: chromium

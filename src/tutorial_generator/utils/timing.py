@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import threading
 import time
-from typing import Protocol
+from typing import Callable, Protocol
 
 from tutorial_generator.exceptions import CancelledByUser
 
@@ -68,6 +68,17 @@ class MonotonicClock:
 
     def __init__(self, token: CancellationToken = CANCELLATION) -> None:
         self._token = token
+        self._idle_hook: Callable[[float], bool] | None = None
+
+    def set_idle_hook(self, hook: Callable[[float], bool] | None) -> None:
+        """Run ``hook(seconds)`` instead of plain sleeping during longer waits.
+
+        Used by the browser controller: Playwright's sync API only answers intercepted
+        requests (``allowed_hosts``) and processes events while it is being called, so
+        waits must keep it busy or the page stalls. The hook returns False when it could
+        not wait (e.g. no open page); the clock then sleeps normally.
+        """
+        self._idle_hook = hook
 
     def now(self) -> float:
         return time.monotonic()
@@ -81,6 +92,10 @@ class MonotonicClock:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 return
+            # Pump only in longer waits and stop ~30 ms early, so short sleeps (mouse
+            # movement steps) and the precise end of a wait are not delayed by it.
+            if self._idle_hook is not None and remaining > 0.06 and self._idle_hook(min(remaining - 0.03, 0.1)):
+                continue
             if remaining > 0.004:
                 if self._token.wait(min(remaining - 0.002, 0.05)):
                     self._token.raise_if_cancelled()

@@ -1,0 +1,184 @@
+# yaml-language-server: $schema=../../schemas/tutorial.schema.json
+version: 1
+
+id: 07-journal-notes
+title: "Skriv journalnotater på en sag"
+description: "Sådan opretter du et journalnotat og danner et journalark."
+language: da-DK
+profile: default
+tags: [opencase, sager, journalnotater]
+
+# Needs the environment variable DEMO_CASE_ID.
+variables:
+  note_title: "Telefonsamtale med ansøger"
+  note_text: "Ansøger ringede og spurgte til sagsbehandlingstiden. Jeg oplyste, at vi forventer en afgørelse inden for fire uger."
+
+speech:
+  voice: da-DK-ChristelNeural
+
+security:
+  allowed_hosts:
+    - test01.opencase.dk
+    - localhost
+
+browser:
+  engine: chrome
+  user_data_dir: "${project_root}/.browser-profile"
+
+setup:
+  - action: browser.launch
+
+  - action: browser.goto
+    url: "${OPENCASE_BASE_URL}/apps/opencase/case/${DEMO_CASE_ID}"
+
+  - action: browser.wait_for
+    selector: ".opencase-case-detail__header h2"
+    timeout: 15
+
+steps:
+  - id: introduction
+    narration: >
+      Journalnotater bruger du til at notere, hvad der sker på en sag,
+      for eksempel telefonsamtaler og møder.
+      I denne video viser vi, hvordan du skriver et journalnotat.
+    wait_after: 1
+
+  - id: open-tab
+    narration: >
+      Åbn fanen Journalnotater
+      <bookmark mark="tab"/>
+      og klik på Ny journalnotat.
+      <bookmark mark="new"/>
+    actions:
+      - action: browser.click
+        at: tab
+        selector: '.oct > .oct__tab:has-text("Journalnotater")'
+      - action: browser.click
+        at: new
+        target:
+          role: button
+          name: "Ny journalnotat"
+      - action: browser.wait_for
+        target:
+          placeholder: "Titel på journalnotat"
+
+  - id: enter-title
+    narration: >
+      Giv notatet en titel,
+      <bookmark mark="title"/>
+    actions:
+      - action: browser.type
+        at: title
+        target:
+          placeholder: "Titel på journalnotat"
+        click: true
+        text: "${note_title}"
+        delay_ms: 60
+
+  - id: enter-text
+    narration: >
+      og skriv selve notatet i tekstfeltet.
+      <bookmark mark="text"/>
+      Du kan formatere teksten med knapperne over feltet.
+    actions:
+      - action: browser.type
+        at: text
+        selector: ".opencase-journal-note-dialog__editor-content .ProseMirror"
+        click: true
+        text: "${note_text}"
+        delay_ms: 35
+
+  - id: lock-info
+    narration: >
+      Hvis du sætter flueben i Lås journalnotat,
+      <bookmark mark="lock"/>
+      kan notatet ikke længere ændres. Det kan ikke fortrydes.
+      Vi lader notatet være ulåst, så det kan rettes senere.
+    actions:
+      - action: browser.hover
+        at: lock
+        target:
+          text: "Lås journalnotat"
+          exact: true
+
+  - id: save-note
+    narration: >
+      Klik på Gem.
+      <bookmark mark="save"/>
+      Notatet vises nu i listen med dato og forfatter.
+    actions:
+      - action: browser.click
+        at: save
+        selector: 'role=dialog[name="Ny journalnotat"] >> role=button[name="Gem"]'
+      - action: browser.wait_for
+        target:
+          role: dialog
+          name: "Ny journalnotat"
+        state: hidden
+
+  - id: journal-sheet
+    narration: >
+      Med knappen Dan journalark
+      <bookmark mark="sheet"/>
+      samler du alle sagens journalnotater i én PDF-fil.
+      Vælg Gem som nyt dokument på sagen,
+      <bookmark mark="as_document"/>
+      og klik på Gem.
+      <bookmark mark="save_sheet"/>
+    actions:
+      - action: browser.click
+        at: sheet
+        target:
+          role: button
+          name: "Dan journalark"
+      - action: browser.click
+        at: as_document
+        target:
+          text: "Gem som nyt dokument på sagen"
+          exact: true
+      - action: browser.click
+        at: save_sheet
+        selector: 'role=dialog[name="Dan journalark"] >> role=button[name="Gem"]'
+      - action: browser.wait_for
+        target:
+          role: dialog
+          name: "Dan journalark"
+        state: hidden
+        timeout: 20
+
+  # The newest journalark is last in the list (files are listed oldest first).
+  - id: open-journal-sheet
+    narration: >
+      Journalarket er nu gemt som et dokument på sagen.
+      Du finder PDF-filen under fanen Filer.
+      <bookmark mark="files"/>
+      Klik på filen for at åbne den.
+      <bookmark mark="open_pdf"/>
+    actions:
+      - action: browser.click
+        at: files
+        selector: '.oct > .oct__tab:has-text("Filer")'
+      - action: browser.wait_for
+        selector: '.opencase-file-list__name:has-text("Journalark")'
+        timeout: 15
+      - action: browser.click
+        at: open_pdf
+        target:
+          selector: '.opencase-file-list__main:has-text("Journalark")'
+          nth: -1
+      - action: browser.switch_tab
+        latest: true
+        wait_timeout: 15
+      - action: browser.wait_for
+        load_state: load
+        timeout: 20
+
+  - id: show-journal-sheet
+    narration: >
+      Journalarket indeholder alle sagens journalnotater i rækkefølge,
+      så du har hele sagens forløb samlet ét sted.
+    wait_before: 1
+    wait_after: 2
+
+teardown:
+  - action: browser.close

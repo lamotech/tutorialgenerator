@@ -1,0 +1,135 @@
+# yaml-language-server: $schema=../../schemas/tutorial.schema.json
+version: 1
+
+id: 08-case-reminders
+title: "Opret en påmindelse på en sag"
+description: "Sådan sætter du en påmindelse med frist på en sag."
+language: da-DK
+profile: default
+tags: [opencase, sager, påmindelser]
+
+# Needs the environment variable DEMO_CASE_ID.
+# deadline is the value of a datetime-local field: YYYY-MM-DDTHH:MM.
+variables:
+  reminder_title: "Følg op på manglende tegninger"
+  deadline: "2027-01-15T09:00"
+
+speech:
+  voice: da-DK-ChristelNeural
+
+security:
+  allowed_hosts:
+    - test01.opencase.dk
+    - localhost
+
+browser:
+  engine: chrome
+  user_data_dir: "${project_root}/.browser-profile"
+
+setup:
+  - action: browser.launch
+
+  - action: browser.goto
+    url: "${OPENCASE_BASE_URL}/apps/opencase/case/${DEMO_CASE_ID}"
+
+  - action: browser.wait_for
+    selector: ".opencase-case-detail__header h2"
+    timeout: 15
+
+steps:
+  - id: introduction
+    narration: >
+      Med en påmindelse sørger du for, at du husker at følge op på en sag.
+      I denne video viser vi, hvordan du opretter en påmindelse.
+    wait_after: 1
+
+  - id: open-dialog
+    narration: >
+      Åbn menuen med de tre prikker
+      <bookmark mark="menu"/>
+      og vælg Ny påmindelse.
+      <bookmark mark="new"/>
+    actions:
+      - action: browser.click
+        at: menu
+        selector: ".opencase-case-detail__actions .action-item__menutoggle"
+      - action: browser.click
+        at: new
+        target:
+          role: menuitem
+          name: "Ny påmindelse"
+      - action: browser.wait_for
+        target:
+          placeholder: "Beskriv påmindelsen"
+
+  - id: enter-title
+    narration: >
+      Beskriv, hvad du skal huske.
+      <bookmark mark="title"/>
+    actions:
+      - action: browser.type
+        at: title
+        target:
+          placeholder: "Beskriv påmindelsen"
+        click: true
+        text: "${reminder_title}"
+        delay_ms: 60
+
+  - id: enter-deadline
+    narration: >
+      Angiv en frist.
+      <bookmark mark="deadline"/>
+      Når fristen nærmer sig, får du en notifikation.
+      Som udgangspunkt er du selv ansvarlig for påmindelsen,
+      men du kan også vælge en kollega.
+    actions:
+      - action: browser.click
+        at: deadline
+        selector: "#reminder-deadline"
+      - action: browser.fill
+        selector: "#reminder-deadline"
+        value: "${deadline}"
+
+  - id: save
+    narration: >
+      Klik på Gem.
+      <bookmark mark="save"/>
+    actions:
+      - action: browser.click
+        at: save
+        selector: 'role=dialog[name="Ny påmindelse"] >> role=button[name="Gem"]'
+      - action: browser.wait_for
+        target:
+          role: dialog
+          name: "Ny påmindelse"
+        state: hidden
+
+  - id: show-reminder
+    narration: >
+      Påmindelsen vises nu øverst på sagen
+      <bookmark mark="banner"/>
+      og i listen over påmindelser under fanen Info.
+      <bookmark mark="info"/>
+      Når opgaven er løst, markerer du påmindelsen som afsluttet.
+    actions:
+      - action: browser.hover
+        at: banner
+        selector: ".opencase-case-detail__reminder-banner"
+      - action: browser.click
+        at: info
+        selector: '.oct > .oct__tab:has-text("Info")'
+      # The reminder list is below the bottom of the window: scroll it into view
+      # (smooth mouse-wheel scroll, just far enough to show the whole list).
+      - action: browser.scroll
+        target:
+          css: ".reminder-list"
+        into_view: true
+        duration: 0.8
+
+  - id: conclusion
+    narration: >
+      Nu ved du, hvordan du opretter en påmindelse på en sag.
+    wait_after: 2
+
+teardown:
+  - action: browser.close

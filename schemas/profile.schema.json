@@ -248,6 +248,14 @@
           "title": "Jitter",
           "type": "number"
         },
+        "click_settle": {
+          "default": 0.3,
+          "description": "Pause between clicking into a field and typing. Some web apps move focus or reset the field right after the click, which would swallow the first keystrokes.",
+          "maximum": 5,
+          "minimum": 0,
+          "title": "Click Settle",
+          "type": "number"
+        },
         "unicode_method": {
           "default": "sendinput",
           "description": "Unicode input mechanism: Windows SendInput (default) or clipboard paste (clipboard is restored).",

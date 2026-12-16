@@ -100,6 +100,8 @@ class BrowserController:
         self.owned = False
         self._render_widgets: dict[int, tuple[int, int]] = {}  # id(page) -> (top hwnd, widget hwnd)
         self._blocked: list[str] = []
+        # Tabs opened since the last browser.switch_tab, oldest first (for 'latest: true').
+        self._new_pages: list[Any] = []
         self._synthetic_pos: tuple[float, float] = (0.0, 0.0)
         self._handlers: dict[str, Callable[[Any, ActionContext], None]] = {
             name: getattr(self, f"do_{name}") for name in (
@@ -236,13 +238,36 @@ class BrowserController:
                     route.continue_()
 
             self.context.route("**/*", _route)
-        self.context.on("page", lambda page: log.info("New browser tab opened: %s", page.url or "about:blank"))
+        self.context.on("page", self._on_new_page)
+        set_hook = getattr(self.clock, "set_idle_hook", None)
+        if set_hook is not None:
+            set_hook(self._pump_events)
+
+    def _pump_events(self, seconds: float) -> bool:
+        """Wait while letting Playwright process requests and events (see Clock.set_idle_hook)."""
+        page = self.page
+        if page is None or page.is_closed():
+            return False
+        try:
+            page.wait_for_timeout(seconds * 1000)
+        except Exception:
+            if page.is_closed():  # the tab was closed during the wait: sleep normally instead
+                return False
+            raise
+        return True
+
+    def _on_new_page(self, page: Any) -> None:
+        log.info("New browser tab opened: %s", page.url or "about:blank")
+        self._new_pages.append(page)
 
     def do_close(self, action: Any, ctx: ActionContext) -> None:
         self.close()
 
     def close(self) -> None:
         """Close the browser if this run launched it; otherwise only disconnect."""
+        set_hook = getattr(self.clock, "set_idle_hook", None)
+        if set_hook is not None:
+            set_hook(None)
         try:
             if self.owned:
                 if self.context is not None:
@@ -329,11 +354,28 @@ class BrowserController:
                 return current
             previous = current
 
-    @staticmethod
-    def _point_in_box(box: dict[str, float], position: Point | None) -> tuple[float, float]:
+    def _point_in_box(self, box: dict[str, float], position: Point | None) -> tuple[float, float]:
+        """The viewport point to aim at: the centre of the element's *visible* part.
+
+        An element taller than the window (e.g. a side panel) has its centre below the
+        window; aiming there would push the cursor to the screen edge and show the
+        taskbar. The point is always kept inside the viewport.
+        """
+        iw, ih = self.page.evaluate("[innerWidth, innerHeight]")
+        margin = 8.0
         if position is not None:
-            return box["x"] + position.x, box["y"] + position.y
-        return box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+            x, y = box["x"] + position.x, box["y"] + position.y
+        else:
+            left, right = max(box["x"], margin), min(box["x"] + box["width"], iw - margin)
+            top, bottom = max(box["y"], margin), min(box["y"] + box["height"], ih - margin)
+            if right > left and bottom > top:
+                x, y = (left + right) / 2, (top + bottom) / 2
+            else:
+                x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+        clamped = (min(max(x, margin), iw - margin), min(max(y, margin), ih - margin))
+        if clamped != (x, y):
+            log.info("Pointer target (%.0f, %.0f) is outside the window; using (%.0f, %.0f)", x, y, *clamped)
+        return clamped
 
     # ------------------------------------------------------------------ geometry
     def geometry(self, page: Any = None) -> ScreenGeometry:
@@ -506,6 +548,12 @@ class BrowserController:
         loc = self.locator(target)
         if action.click:
             self._pointer_click(loc, target, ctx)
+            # Let the app settle after the click (focus handling, re-rendering), then make sure the
+            # field really has focus: otherwise the first keystrokes can be lost.
+            self.clock.sleep(self.settings.keyboard.click_settle)
+            if not loc.evaluate("e => e === document.activeElement || e.contains(document.activeElement)"):
+                log.info("%s lost focus after the click; focusing it again", target.describe())
+                loc.focus()
         else:
             self._ready(loc, ctx)
             loc.focus()
@@ -590,7 +638,7 @@ class BrowserController:
     def do_scroll(self, action: Any, ctx: ActionContext) -> None:
         target = action.resolved_target()
         if target is not None and action.into_view:
-            self.locator(target).scroll_into_view_if_needed(timeout=ctx.timeout * 1000)
+            self._scroll_into_view_smoothly(action, target, ctx)
             return
         if target is not None:
             loc = self.locator(target)
@@ -618,12 +666,74 @@ class BrowserController:
             self.clock.sleep_until(start + i * action.duration / steps)
             self.page.mouse.wheel(action.delta_x / steps, action.delta_y / steps)
 
+    def _scroll_into_view_smoothly(self, action: Any, target: BrowserTarget, ctx: ActionContext) -> None:
+        """Wheel-scroll (visible in the recording) just far enough to show the element.
+
+        The wheel is turned over the element's column in the middle of the viewport, so the
+        element's own scroll container scrolls. Falls back to an instant scroll if the wheel
+        did not bring the element into view (e.g. the point is over another scroll area).
+        """
+        loc = self.locator(target)
+        loc.wait_for(state="attached", timeout=ctx.timeout * 1000)
+        margin = 40.0
+        box = loc.bounding_box()
+        info = self.page.evaluate(_GEOMETRY_JS)
+        iw, ih = info["iw"], info["ih"]
+        if box is None:
+            raise TargetNotFoundError(f"{target.describe()} has no size (hidden?)")
+        top, bottom = box["y"], box["y"] + box["height"]
+        if top >= margin and bottom <= ih - margin:
+            ctx.wait_for_effect()
+            return  # already fully visible
+        if bottom > ih - margin and box["height"] <= ih - 2 * margin:
+            delta = bottom - (ih - margin)  # bring the bottom edge into view
+        else:
+            delta = top - margin  # element above the viewport, or taller than it: align its top
+        vx = min(max(box["x"] + box["width"] / 2, 1), iw - 1)
+        vy = ih / 2
+        if self.physical and self.mouse is not None:
+            self._activate_window()
+            self.mouse.move_to(*self.geometry().to_screen(vx, vy))
+        else:
+            self._synthetic_move(vx, vy, self.settings.mouse.movement_duration)
+        ctx.wait_for_effect()
+        if self.physical and self.mouse is not None:
+            self.mouse.scroll(-delta / 100.0, duration=action.duration)  # ~100 CSS px per notch
+        else:
+            steps = max(1, int(action.duration * 30))
+            start = self.clock.now()
+            for i in range(steps):
+                self.clock.sleep_until(start + i * action.duration / steps)
+                self.page.mouse.wheel(0, delta / steps)
+        self.page.wait_for_timeout(300)  # let smooth scrolling settle
+        after = loc.bounding_box()
+        if after is None or after["y"] < 0 or after["y"] + min(after["height"], ih) > ih:
+            log.info("Wheel scrolling did not reveal %s; scrolling it into view directly", target.describe())
+            loc.scroll_into_view_if_needed(timeout=ctx.timeout * 1000)
+
     def do_wait_for(self, action: Any, ctx: ActionContext) -> None:
         if action.load_state:
             self.page.wait_for_load_state(action.load_state, timeout=ctx.timeout * 1000)
         target = action.resolved_target()
-        if target is not None:
-            self.locator(target).wait_for(state=action.state, timeout=ctx.timeout * 1000)
+        if target is None:
+            return
+        loc = self.locator(target)
+        ms = ctx.timeout * 1000
+        if target.nth is not None:
+            loc.wait_for(state=action.state, timeout=ms)
+            return
+        # Without 'nth' a wait is not strict: lists usually match several elements.
+        # visible/attached: any match is enough; hidden/detached: no match may be left.
+        from playwright.sync_api import expect
+
+        if action.state == "visible":
+            loc.filter(visible=True).first.wait_for(state="visible", timeout=ms)
+        elif action.state == "attached":
+            loc.first.wait_for(state="attached", timeout=ms)
+        elif action.state == "hidden":
+            expect(loc.filter(visible=True)).to_have_count(0, timeout=ms)
+        else:  # detached
+            expect(loc).to_have_count(0, timeout=ms)
 
     def do_wait_for_url(self, action: Any, ctx: ActionContext) -> None:
         pattern: Any = action.url if action.url is not None else re.compile(action.url_regex)
@@ -634,8 +744,15 @@ class BrowserController:
         while True:
             pages = list(self.context.pages)
             page = None
-            if action.latest and pages:
-                page = pages[-1]
+            if action.latest:
+                # The newest tab opened since the last switch. A click that opens a tab returns
+                # before the browser reports the tab, so wait for it instead of taking the
+                # newest existing tab (which would usually be the current one).
+                fresh = [p for p in self._new_pages if not p.is_closed() and p is not self.page]
+                if fresh:
+                    page = fresh[-1]
+                elif not action.wait_timeout and pages and pages[-1] is not self.page:
+                    page = pages[-1]
             elif action.index is not None and -len(pages) <= action.index < len(pages):
                 page = pages[action.index]
             elif action.url_contains is not None:
@@ -650,6 +767,7 @@ class BrowserController:
             raise TargetNotFoundError(f"no browser tab matches {action.summary()} ({len(pages)} open)")
         page.wait_for_load_state("domcontentloaded", timeout=ctx.timeout * 1000)
         self.page = page
+        self._new_pages.clear()
         page.bring_to_front()
         log.info("Switched to tab: %s", page.url)
         if self.physical and win32.IS_WINDOWS:

@@ -1,0 +1,135 @@
+# yaml-language-server: $schema=../../schemas/tutorial.schema.json
+version: 1
+
+id: 05-edit-case
+title: "Rediger en sag i OpenCase"
+description: "Sådan ændrer du titel, indsigtsgrad og sagsresume på en sag."
+language: da-DK
+profile: default
+tags: [opencase, sager]
+
+# Needs the environment variable DEMO_CASE_ID. The tutorial changes the demo
+# case's title, insight level and summary.
+variables:
+  case_title: "Ledsagelse og kontaktperson i at støtte mennesker med særlige behov"
+  insight_level: "Intern"
+  summary_addition: " Ansøger har indsendt dokumentation den 10. december."
+
+speech:
+  voice: da-DK-ChristelNeural
+
+security:
+  allowed_hosts:
+    - test01.opencase.dk
+    - localhost
+
+browser:
+  engine: chrome
+  user_data_dir: "${project_root}/.browser-profile"
+
+setup:
+  - action: browser.launch
+
+  - action: browser.goto
+    url: "${OPENCASE_BASE_URL}/apps/opencase/case/${DEMO_CASE_ID}"
+
+  - action: browser.wait_for
+    selector: ".opencase-case-detail__header h2"
+    timeout: 15
+
+steps:
+  - id: introduction
+    narration: >
+      I denne video viser vi, hvordan du retter oplysningerne på en sag.
+    wait_after: 1
+
+  - id: open-edit
+    narration: >
+      Åbn menuen med de tre prikker
+      <bookmark mark="menu"/>
+      og vælg Rediger.
+      <bookmark mark="edit"/>
+    actions:
+      - action: browser.click
+        at: menu
+        selector: ".opencase-case-detail__actions .action-item__menutoggle"
+      - action: browser.click
+        at: edit
+        target:
+          role: menuitem
+          name: "Rediger"
+          exact: true
+      - action: browser.wait_for
+        target:
+          role: dialog
+          name: "Rediger sag"
+
+  - id: change-title
+    narration: >
+      Her kan du rette alle sagens oplysninger.
+      Vi giver sagen en mere præcis titel.
+      <bookmark mark="title"/>
+    actions:
+      - action: browser.type
+        at: title
+        target:
+          selector: 'role=dialog[name="Rediger sag"] >> input'
+          nth: 0
+        click: true
+        clear: true
+        text: "${case_title}"
+        delay_ms: 60
+
+  - id: change-insight
+    narration: >
+      Vi ændrer også indsigtsgraden,
+      <bookmark mark="insight"/>
+      som bestemmer, hvor fortroligt dokumentet er.
+    actions:
+      # The field already has a value here, so there is no "Vælg indsigtsgrad"
+      # placeholder: find the dropdown by its label and open it with its arrow.
+      - action: browser.select
+        at: insight
+        target:
+          css: '.opencase-edit-case__field:has(> label:text-is("Indsigtsgrad")) .vs__open-indicator-button'
+        option:
+          role: option
+          has_text: "${insight_level}"
+
+  - id: change-summary
+    narration: >
+      Til sidst tilføjer vi en bemærkning til sags-resumeet.
+      <bookmark mark="summary"/>
+    actions:
+      - action: browser.click
+        at: summary
+        selector: ".opencase-edit-case__editor-content .ProseMirror"
+      - action: browser.press
+        keys: "Control+End"
+      - action: browser.type
+        selector: ".opencase-edit-case__editor-content .ProseMirror"
+        text: "${summary_addition}"
+        delay_ms: 45
+
+  - id: save
+    narration: >
+      Klik på Gem.
+      <bookmark mark="save"/>
+      Ændringerne vises med det samme på sagen og registreres i sagens log
+    actions:
+      - action: browser.click
+        at: save
+        selector: 'role=dialog[name="Rediger sag"] >> role=button[name="Gem"]'
+      - action: browser.wait_for
+        target:
+          role: dialog
+          name: "Rediger sag"
+        state: hidden
+
+  - id: conclusion
+    narration: >
+      Sagen er nu opdateret.
+    wait_after: 2
+
+teardown:
+  - action: browser.close

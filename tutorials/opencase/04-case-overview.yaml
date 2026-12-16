@@ -1,0 +1,164 @@
+# yaml-language-server: $schema=../../schemas/tutorial.schema.json
+version: 1
+
+id: 04-case-overview
+title: "Sådan er en sag bygget op"
+description: "En gennemgang af sagens overskrift, faner og handlinger."
+language: da-DK
+profile: default
+tags: [opencase, sager]
+
+# Needs the environment variable DEMO_CASE_ID: the id of a demo case that has
+# documents, parties and journal notes (the number in /apps/opencase/case/<id>).
+
+speech:
+  voice: da-DK-ChristelNeural
+
+security:
+  allowed_hosts:
+    - test01.opencase.dk
+    - localhost
+
+browser:
+  engine: chrome
+  user_data_dir: "${project_root}/.browser-profile"
+
+setup:
+  - action: browser.launch
+
+  - action: browser.goto
+    url: "${OPENCASE_BASE_URL}/apps/opencase/case/${DEMO_CASE_ID}"
+
+  - action: browser.wait_for
+    selector: ".opencase-case-detail__header h2"
+    timeout: 15
+
+steps:
+  - id: introduction
+    narration: >
+      I denne video gennemgår vi, hvordan en sag er bygget op i OpenCase.
+    wait_after: 1
+
+  - id: header
+    narration: >
+      Øverst ser du sagens titel,
+      <bookmark mark="title"/>
+      og under titlen sagsnummer, sagstype, status og organisation.
+      <bookmark mark="meta"/>
+    actions:
+      - action: browser.hover
+        at: title
+        selector: ".opencase-case-detail__header h2"
+      - action: browser.hover
+        at: meta
+        selector: ".opencase-case-detail__case-number"
+
+  - id: favorite-and-actions
+    narration: >
+      Med stjernen
+      <bookmark mark="star"/>
+      gør du sagen til en favorit.
+      Menuen med de tre prikker
+      <bookmark mark="menu"/>
+      indeholder handlinger som at redigere, kopiere eller lukke sagen
+      og at oprette en påmindelse.
+      <bookmark mark="close_menu"/>
+    actions:
+      - action: browser.hover
+        at: star
+        selector: ".opencase-case-detail__actions button[title*='favoritter']"
+      - action: browser.click
+        at: menu
+        selector: ".opencase-case-detail__actions .action-item__menutoggle"
+      - action: browser.press
+        at: close_menu
+        keys: Escape
+
+  - id: tab-info
+    narration: >
+      Sagens oplysninger er delt op i faner.
+      Under Info
+      <bookmark mark="info"/>
+      finder du sagens stamdata som KLE-nummer, følsomhed og sags-resume.
+    actions:
+      - action: browser.click
+        at: info
+        selector: '.oct > .oct__tab:has-text("Info")'
+
+  - id: tab-documents
+    narration: >
+      Under Dokumenter
+      <bookmark mark="documents"/>
+      ligger sagens dokumenter.
+      Et dokument kan indeholde en eller flere filer,
+      og alle filerne finder du samlet under Filer.
+      <bookmark mark="files"/>
+    actions:
+      - action: browser.click
+        at: documents
+        selector: '.oct > .oct__tab:has-text("Dokumenter")'
+      - action: browser.click
+        at: files
+        selector: '.oct > .oct__tab:has-text("Filer")'
+
+  - id: tab-parties
+    narration: >
+      Under Parter
+      <bookmark mark="parties"/>
+      ser du de borgere og virksomheder, der er part i sagen.
+    actions:
+      - action: browser.click
+        at: parties
+        selector: '.oct > .oct__tab:has-text("Parter")'
+
+  - id: tab-notes
+    narration: >
+      Under Journalnotater
+      <bookmark mark="notes"/>
+      skriver du notater om sagens forløb.
+    actions:
+      - action: browser.click
+        at: notes
+        selector: '.oct > .oct__tab:has-text("Journalnotater")'
+
+  - id: tab-caseworkers
+    narration: >
+      Andre sagsbehandlere
+      <bookmark mark="caseworkers"/>
+      viser, hvem du arbejder sammen med på sagen
+    actions:
+      - action: browser.click
+        at: caseworkers
+        selector: '.oct > .oct__tab:has-text("Andre sagsbehandlere")'
+
+  - id: tab-log
+    narration: >
+      og Log
+      <bookmark mark="log"/>
+      viser alt, hvad der er sket på sagen.
+    actions:
+      - action: browser.click
+        at: log
+        selector: '.oct > .oct__tab:has-text("Log")'
+
+  - id: tab-access
+    narration: >
+      Under Adgang
+      <bookmark mark="access"/>
+      kan du se, hvem der har adgang til sagen.
+    actions:
+      - action: browser.click
+        at: access
+        selector: '.oct > .oct__tab:has-text("Adgang")'
+
+  - id: conclusion
+    narration: >
+      Nu kender du sagens opbygning.
+      I de næste videoer viser vi, hvordan du arbejder med de enkelte faner.
+    actions:
+      - action: browser.click
+        selector: '.oct > .oct__tab:has-text("Info")'
+    wait_after: 2
+
+teardown:
+  - action: browser.close

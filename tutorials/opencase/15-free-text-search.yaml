@@ -1,0 +1,136 @@
+# yaml-language-server: $schema=../../schemas/tutorial.schema.json
+version: 1
+
+id: 15-free-text-search
+title: "Fritekstsøgning i OpenCase"
+description: "Sådan søger du på tværs af sager, dokumenter og indholdet af filer."
+language: da-DK
+profile: default
+tags: [opencase, søgning]
+
+# query should give hits among cases, documents and files in the demo environment.
+variables:
+  query: "miljø"
+
+speech:
+  voice: da-DK-ChristelNeural
+
+security:
+  allowed_hosts:
+    - test01.opencase.dk
+    - localhost
+
+browser:
+  engine: chrome
+  user_data_dir: "${project_root}/.browser-profile"
+
+setup:
+  - action: browser.launch
+
+  - action: browser.goto
+    url: "${OPENCASE_BASE_URL}/apps/opencase/"
+
+  - action: browser.wait_for
+    target:
+      role: button
+      name: "Opret"
+      exact: true
+    timeout: 15
+
+steps:
+  - id: introduction
+    narration: >
+      Med fritekstsøgningen finder du hurtigt sager og dokumenter,
+      også når du kun kender et ord fra indholdet af en fil.
+    wait_after: 1
+
+  - id: open-search
+    narration: >
+      Klik på Søg i menuen
+      <bookmark mark="search"/>
+      og vælg Fritekst.
+      <bookmark mark="freetext"/>
+    actions:
+      - action: browser.click
+        at: search
+        selector: '#app-navigation-vue >> text="Søg"'
+      - action: browser.click
+        at: freetext
+        selector: '#app-navigation-vue a[href$="/search"]'
+      - action: browser.wait_for
+        target:
+          placeholder: "Søg i indhold, titler, sagsnumre…"
+
+  - id: enter-query
+    narration: >
+      Skriv det, du søger efter,
+      <bookmark mark="type"/>
+      og tryk på enter.
+      <bookmark mark="enter"/>
+      Du kan søge på titler, sagsnumre og teksten i filerne.
+    actions:
+      - action: browser.type
+        at: type
+        target:
+          placeholder: "Søg i indhold, titler, sagsnumre…"
+        click: true
+        text: "${query}"
+        delay_ms: 90
+      - action: browser.press
+        at: enter
+        keys: Enter
+      - action: browser.wait_for
+        selector: ".opencase-search__results-area .oct"
+        timeout: 15
+
+  - id: result-tabs
+    narration: >
+      Resultaterne er delt op i sager,
+      <bookmark mark="cases"/>
+      dokumenter
+      <bookmark mark="documents"/>
+      og filer.
+      <bookmark mark="files"/>
+      Under filer ser du de steder i teksten, hvor dit søgeord står.
+    actions:
+      - action: browser.click
+        at: cases
+        selector: '.oct > .oct__tab:has-text("Sager")'
+      - action: browser.click
+        at: documents
+        selector: '.oct > .oct__tab:has-text("Dokumenter")'
+      - action: browser.click
+        at: files
+        selector: '.oct > .oct__tab:has-text("Filer")'
+
+  - id: facets
+    narration: >
+      I venstre side
+      <bookmark mark="facets"/>
+      kan du indsnævre resultaterne til en bestemt organisation, sagstype eller dokumenttype.
+    actions:
+      - action: browser.hover
+        at: facets
+        selector: ".opencase-search__facets"
+
+  - id: open-result
+    narration: >
+      Klik på et resultat for at åbne det.
+      <bookmark mark="open"/>
+    actions:
+      - action: browser.click
+        at: open
+        target:
+          selector: ".opencase-search__hit"
+          nth: 0
+      - action: browser.wait_for_url
+        url: "**/apps/opencase/document/*"
+        timeout: 15
+
+  - id: conclusion
+    narration: >
+      Filen åbnes direkte på det dokument den hører til.
+    wait_after: 2
+
+teardown:
+  - action: browser.close

@@ -94,3 +94,20 @@ def test_hotkey_releases_in_reverse_and_validates_keys() -> None:
                              ("up", "s"), ("up", "shift"), ("up", "ctrl")]
     with pytest.raises(AutomationError, match="unknown key"):
         keyboard.press("ctrl+nosuchkey")
+
+
+def test_image_click_dx_dy_offsets_the_click_from_the_match_centre(tmp_path, drivers, fake_clock) -> None:
+    from tutorial_generator.automation.image import ImageMatch
+    from tutorial_generator.automation.session import AutomationSession
+    from tutorial_generator.models import ImageClick, Settings
+    from tutorial_generator.timeline import ActionContext
+
+    settings = Settings()
+    settings.mouse.movement_duration = 0
+    session = AutomationSession(settings, drivers=drivers, clock=fake_clock, resolve_path=lambda p: tmp_path / p,
+                                run_dir=tmp_path, diagnostics_dir=tmp_path, hook_cwd=tmp_path)
+    session.images.wait = lambda *a, **k: ImageMatch(left=486, top=578, width=38, height=25, score=1.0, scale=1.0)
+    action = ImageClick(action="image.click", path="kaere.png", dy=33, dx=-5)
+    session.execute(action, ActionContext(fake_clock, 5, "steps"))
+    downs = [e for e in drivers.mouse.events if e[0] == "down"]
+    assert downs == [("down", "left", 486 + 19 - 5, 578 + 12 + 33)]

@@ -1,0 +1,182 @@
+# yaml-language-server: $schema=../../schemas/tutorial.schema.json
+version: 1
+
+id: 03-create-citizen-case
+title: "Opret en borgersag i OpenCase"
+description: "Sådan opretter du en borgersag og vælger borgeren som primær part."
+language: da-DK
+profile: default
+tags: [opencase, sager, borger]
+
+# Needs the environment variable DEMO_CITIZEN_CPR: the CPR number of a
+# fictional test citizen that the citizen lookup can find.
+# kle and facet must exist in the KLE data loaded in the target environment.
+variables:
+  case_title: "Ansøgning om hjælp til boligindretning"
+  kle: "27.60.00"
+  sensitivity: "Følsomme personoplysninger"
+  facet: "G01"
+
+speech:
+  voice: da-DK-ChristelNeural
+
+security:
+  allowed_hosts:
+    - test01.opencase.dk
+    - localhost
+
+browser:
+  engine: chrome
+  user_data_dir: "${project_root}/.browser-profile"
+
+setup:
+  - action: browser.launch
+
+  - action: browser.goto
+    url: "${OPENCASE_BASE_URL}/apps/opencase/"
+
+  - action: browser.wait_for
+    target:
+      role: button
+      name: "Opret"
+      exact: true
+    timeout: 15
+
+steps:
+  - id: introduction
+    narration: >
+      I denne video viser vi, hvordan du opretter en borgersag.
+      En borgersag er altid knyttet til en borger, som er sagens primære part
+    wait_after: 1
+
+  - id: open-create-menu
+    narration: >
+      Klik på knappen Opret
+      <bookmark mark="open_menu"/>
+      og vælg Borgersag.
+      <bookmark mark="choose_type"/>
+    actions:
+      - action: browser.click
+        at: open_menu
+        target:
+          role: button
+          name: "Opret"
+          exact: true
+      - action: browser.click
+        at: choose_type
+        target:
+          role: menuitem
+          name: "Borgersag"
+          exact: true
+      - action: browser.wait_for
+        target:
+          role: button
+          name: "Vælg borger"
+
+  - id: choose-citizen
+    narration: >
+      Først skal du vælge borgeren.
+      Klik på Vælg borger.
+      <bookmark mark="open_picker"/>
+      Du kan søge på CPR-nummer, navn eller adresse.
+      Her søger vi på CPR-nummer.
+      <bookmark mark="enter_cpr"/>
+    actions:
+      - action: browser.click
+        at: open_picker
+        target:
+          role: button
+          name: "Vælg borger"
+      - action: browser.type
+        at: enter_cpr
+        target:
+          placeholder: "Søg på CPR-nummer"
+        click: true
+        text: "${DEMO_CITIZEN_CPR}"
+        delay_ms: 80
+        sensitive: true
+
+  - id: search-citizen
+    narration: >
+      Klik på Søg.
+      <bookmark mark="search"/>
+      Søger du på CPR-nummer, vælges borgeren automatisk.
+    actions:
+      - action: browser.click
+        at: search
+        selector: 'role=dialog[name="Vælg borger"] >> role=button[name="Søg"]'
+      # An exact CPR match selects the citizen and closes the dialog by itself
+      # (no "Vælg" button appears). The next step starts when it has closed.
+      - action: browser.wait_for
+        selector: 'role=dialog[name="Vælg borger"]'
+        state: hidden
+
+  - id: enter-title
+    narration: >
+      Borgeren vises nu øverst i dialogen.
+      Indtast en titel på sagen.
+      <bookmark mark="enter_title"/>
+    actions:
+      - action: browser.type
+        at: enter_title
+        target:
+          placeholder: "Sagstitel"
+        click: true
+        text: "${case_title}"
+        delay_ms: 65
+
+  - id: select-kle
+    narration: >
+      Vælg KLE-nummer,
+      <bookmark mark="select_kle"/>
+      følsomhed
+      <bookmark mark="select_sensitivity"/>
+      og handlingsfacet.
+      <bookmark mark="select_facet"/>
+      Borgersager indeholder ofte person-oplysninger,
+      så husk at vælge den rigtige følsomhed.
+    actions:
+      - action: browser.select
+        at: select_kle
+        target:
+          placeholder: "Vælg KLE-emneord"
+        option:
+          role: option
+          has_text: "${kle}"
+      - action: browser.select
+        at: select_sensitivity
+        target:
+          placeholder: "Vælg følsomhed"
+        option:
+          role: option
+          has_text: "${sensitivity}"
+      - action: browser.select
+        at: select_facet
+        target:
+          placeholder: "Vælg handlingsfacet"
+        option:
+          role: option
+          has_text: "${facet}"
+
+  - id: save-case
+    narration: >
+      Klik på Opret sag.
+      <bookmark mark="save"/>
+    actions:
+      - action: browser.click
+        at: save
+        target:
+          role: button
+          name: "Opret sag"
+          exact: true
+      - action: browser.wait_for_url
+        url: "**/apps/opencase/case/*"
+        timeout: 15
+
+  - id: conclusion
+    narration: >
+      Sagen er oprettet, og borgeren står som primær part øverst på sagen.
+    wait_after: 2
+
+teardown:
+  - action: browser.close

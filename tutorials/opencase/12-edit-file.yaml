@@ -1,0 +1,136 @@
+# yaml-language-server: $schema=../../schemas/tutorial.schema.json
+version: 1
+
+id: 12-edit-file
+title: "Rediger en fil i browseren"
+description: "Sådan åbner og redigerer du en Office-fil direkte fra OpenCase."
+language: da-DK
+profile: default
+tags: [opencase, dokumenter, filer]
+
+# Needs the environment variable DEMO_DOCUMENT_ID: a document that is not final
+# and that has a Word file whose name contains file_name.
+# Nextcloud Office must be installed. The text is typed with OS-level keyboard
+# input into the editor, which runs in an iframe.
+variables:
+  file_name: "Svar på ansøgning"
+  added_text: "Vi har modtaget dine tegninger og behandler nu din ansøgning. "
+
+speech:
+  voice: da-DK-ChristelNeural
+
+security:
+  allowed_hosts:
+    - test01.opencase.dk
+    - localhost
+
+browser:
+  engine: chrome
+  user_data_dir: "${project_root}/.browser-profile"
+
+setup:
+  - action: browser.launch
+
+  - action: browser.goto
+    url: "${OPENCASE_BASE_URL}/apps/opencase/document/${DEMO_DOCUMENT_ID}#tab-files"
+
+  - action: browser.wait_for
+    selector: '.opencase-file-list__name:has-text("${file_name}")'
+    timeout: 15
+
+steps:
+  - id: introduction
+    narration: >
+      Du kan redigere Word-, Excel- og PowerPoint-filer direkte i browseren
+      uden at hente dem ned først.
+      I denne video viser vi hvordan.
+    wait_after: 1
+
+  - id: open-file
+    narration: >
+      Under fanen Filer på dokumentet
+      <bookmark mark="tab"/>
+      klikker du på den fil, du vil redigere.
+      <bookmark mark="open"/>
+    actions:
+      - action: browser.hover
+        at: tab
+        selector: '.oct > .oct__tab:has-text("Filer")'
+      - action: browser.click
+        at: open
+        target:
+          selector: '.opencase-file-list__main:has-text("${file_name}")'
+          nth: 0
+      - action: browser.switch_tab
+        latest: true
+        wait_timeout: 15
+      # Euro-Office runs in nested frames (#euroofficeFrame > frameEditor). Wait until the
+      # document is drawn and the loading mask is gone.
+      - action: browser.wait_for
+        target:
+          css: "#editor_sdk canvas"
+          nth: 0
+          frame: ["#euroofficeFrame", 'iframe[name="frameEditor"]']
+        timeout: 45
+      - action: browser.wait_for
+        target:
+          css: ".asc-loadmask"
+          nth: 0
+          frame: ["#euroofficeFrame", 'iframe[name="frameEditor"]']
+        state: hidden
+        timeout: 45
+
+  - id: editor
+    narration: >
+      Filen åbner i en ny fane.
+      Filen bliver ikke låst, mens du redigerer.
+      Flere kan arbejde i den på samme tid,
+      og I kan løbende se hinandens ændringer.
+    wait_before: 1
+
+  - id: type-text
+    narration: >
+      Klik i teksten, der hvor du vil skrive,
+      <bookmark mark="click"/>
+      og ret filen, som du plejer.
+      <bookmark mark="type"/>
+    actions:
+      # Euro-Office draws the document on a canvas (no text elements to select), so the
+      # word "Kære" is found on screen by image matching. dy: 33 clicks 33 px below its
+      # centre: the empty line under "Kære {{adresse.navn}}" (editor zoom 100 %, screen 100 %).
+      - action: image.click
+        at: click
+        path: assets/images/euro-office-kaere.png
+        confidence: 0.9
+        dy: 33
+        timeout: 15
+      - action: keyboard.type
+        at: type
+        text: "${added_text}"
+        delay_ms: 50
+
+  - id: autosave
+    narration: >
+      Ændringerne gemmes automatisk,
+      og hver gang filen gemmes, oprettes der en ny version,
+      så du altid kan finde tilbage til en tidligere udgave.
+    wait_after: 1
+
+  - id: close
+    narration: >
+      Luk fanen, når du er færdig.
+      <bookmark mark="close"/>
+    actions:
+      - action: keyboard.press
+        at: close
+        keys: "ctrl+w"
+      - action: browser.switch_tab
+        index: 0
+
+  - id: conclusion
+    narration: >
+      Nu ved du, hvordan du redigerer filer direkte fra OpenCase.
+    wait_after: 2
+
+teardown:
+  - action: browser.close

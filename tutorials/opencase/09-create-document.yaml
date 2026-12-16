@@ -1,0 +1,155 @@
+# yaml-language-server: $schema=../../schemas/tutorial.schema.json
+version: 1
+
+id: 09-create-document
+title: "Opret et dokument på en sag"
+description: "Sådan opretter du et nyt dokument med titel, kategori, indsigtsgrad og resume."
+language: da-DK
+profile: default
+tags: [opencase, dokumenter]
+
+# Needs the environment variable DEMO_CASE_ID (an open case).
+variables:
+  document_title: "Ansøgning med tegninger"
+  category: "Indgående"
+  insight_level: "Intern"
+  summary: "Ansøgning modtaget med tegninger af carport."
+
+speech:
+  voice: da-DK-ChristelNeural
+
+security:
+  allowed_hosts:
+    - test01.opencase.dk
+    - localhost
+
+browser:
+  engine: chrome
+  user_data_dir: "${project_root}/.browser-profile"
+
+setup:
+  - action: browser.launch
+
+  - action: browser.goto
+    url: "${OPENCASE_BASE_URL}/apps/opencase/case/${DEMO_CASE_ID}#tab-documents"
+
+  - action: browser.wait_for
+    target:
+      role: button
+      name: "Nyt dokument"
+    timeout: 15
+
+steps:
+  - id: introduction
+    narration: >
+      Alt, hvad der modtages og sendes på en sag, gemmes som dokumenter.
+      Et dokument har en række oplysninger og kan indeholde en eller flere filer.
+      I denne video viser vi, hvordan du opretter et dokument.
+    wait_after: 1
+
+  - id: open-dialog
+    narration: >
+      Under fanen dokumenter,
+      <bookmark mark="tab"/>
+      klikker du på Nyt dokument.
+      <bookmark mark="new"/>
+    actions:
+      - action: browser.hover
+        at: tab
+        selector: '.oct > .oct__tab:has-text("Dokumenter")'
+      - action: browser.click
+        at: new
+        target:
+          role: button
+          name: "Nyt dokument"
+      - action: browser.wait_for
+        target:
+          placeholder: "Dokumenttitel"
+
+  - id: enter-title
+    narration: >
+      Giv dokumentet en titel.
+      <bookmark mark="title"/>
+    actions:
+      - action: browser.type
+        at: title
+        target:
+          placeholder: "Dokumenttitel"
+        click: true
+        text: "${document_title}"
+        delay_ms: 60
+
+  - id: select-category
+    narration: >
+      Vælg dokumentkategori.
+      <bookmark mark="category"/>
+      Kategorien angiver, om dokumentet er indgående, udgående eller internt.
+    actions:
+      # Find the dropdown by its label (works whether or not the field already has a value) and open it with its arrow.
+      - action: browser.select
+        at: category
+        target:
+          css: '[role=dialog] div:has(> label:has-text("Dokumentkategori")) .vs__open-indicator-button'
+        option:
+          role: option
+          has_text: "${category}"
+
+  - id: select-insight
+    narration: >
+      Vælg dokumentets indsigtsgrad.
+      <bookmark mark="insight"/>
+      Datoerne er udfyldt med dags dato, men du kan rette dem.
+    actions:
+      # Indsigtsgrad is pre-filled ("Åben (Offentlig)"), so there is no placeholder. Find the dropdown by its label (works whether or not the field already has a value) and open it with its arrow.
+      - action: browser.select
+        at: insight
+        target:
+          css: '[role=dialog] div:has(> label:has-text("Indsigtsgrad")) .vs__open-indicator-button'
+        option:
+          role: option
+          has_text: "${insight_level}"
+
+  - id: enter-summary
+    narration: >
+      Skriv eventuelt et kort resume af dokumentet.
+      <bookmark mark="summary"/>
+    actions:
+      - action: browser.type
+        at: summary
+        selector: ".opencase-rte__content .ProseMirror"
+        click: true
+        text: "${summary}"
+        delay_ms: 40
+
+  - id: files-tab
+    narration: >
+      Under fanen Filer
+      <bookmark mark="files"/>
+      kan du allerede nu tilføje filer eller oprette filer fra en skabelon.
+      Det viser vi i de næste videoer.
+    actions:
+      - action: browser.click
+        at: files
+        selector: 'role=dialog[name="Opret nyt dokument"] >> .oct > .oct__tab:has-text("Filer")'
+
+  - id: save
+    narration: >
+      Klik på Opret.
+      <bookmark mark="save"/>
+    actions:
+      - action: browser.click
+        at: save
+        selector: 'role=dialog[name="Opret nyt dokument"] >> role=button[name="Opret"]'
+      - action: browser.wait_for_url
+        url: "**/apps/opencase/document/*"
+        timeout: 15
+
+  - id: conclusion
+    narration: >
+      OpenCase åbner nu det nye dokument.
+      <break time="700ms"/>
+      Dokumentet er oprettet og har fået et dokumentnummer.
+    wait_after: 2
+
+teardown:
+  - action: browser.close

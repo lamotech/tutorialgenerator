@@ -1,0 +1,104 @@
+# yaml-language-server: $schema=../../schemas/tutorial.schema.json
+version: 1
+
+id: sample-create-case
+title: "Opret en sag i OpenCase"
+description: "Sådan opretter du en ny sag."
+language: da-DK
+profile: default
+tags: [opencase, sager]
+
+variables:
+  case_title: "Ansøgning om byggetilladelse"
+  case_type: "Borgersag"
+
+speech:
+  voice: it-IT-IsabellaMultilingualNeural
+
+security:
+  allowed_hosts:
+    - test01.opencase.dk
+    - localhost
+
+# Uses a persistent browser profile that you log in to once by hand (see README,
+# "Reusing a login"). Cookies in .browser-profile/ keep the session, so no
+# credentials are needed here. The profile folder is in .gitignore.
+browser:
+  engine: chrome
+  user_data_dir: "${project_root}/.browser-profile"
+
+# Runs before recording starts.
+setup:
+  - action: browser.launch
+
+  - action: browser.goto
+    url: "${OPENCASE_BASE_URL}/apps/opencase/"
+
+  # Fails with a timeout if the profile is not logged in (or the session expired):
+  # log in again in the profile and rerun.
+  - action: browser.wait_for
+    selector: '[data-testid="new-case"]'
+    timeout: 15
+
+steps:
+  - id: introduction
+    narration: >
+      Velkommen til OpenCase.
+      I denne video viser vi, hvordan du
+      opretter en ny sag.
+    wait_after: 1
+
+  - id: open-create-case
+    narration: >
+      Klik på knappen Ny sag.
+      <bookmark mark="open_dialog"/>
+    actions:
+      - action: browser.click
+        at: open_dialog
+        selector: '[data-testid="new-case"]'
+
+      - action: browser.wait_for
+        selector: '[data-testid="case-title"]'
+
+  - id: enter-title
+    narration: >
+      Indtast først en titel på sagen.
+      <bookmark mark="enter_title"/>
+    actions:
+      - action: browser.type
+        at: enter_title
+        selector: '[data-testid="case-title"]'
+        text: "${case_title}"
+        delay_ms: 65
+
+  - id: select-case-type
+    narration: >
+      Vælg derefter den relevante sagstype.
+      <bookmark mark="select_type"/>
+    actions:
+      - action: browser.select
+        at: select_type
+        selector: '[data-testid="case-type"]'
+        value: "${case_type}"
+
+  - id: save-case
+    narration: >
+      Når alle oplysninger er udfyldt,
+      klikker du på Opret sag.
+      <bookmark mark="save"/>
+    actions:
+      - action: browser.click
+        at: save
+        selector: '[data-testid="create-case"]'
+
+      - action: browser.wait_for
+        selector: '[data-testid="case-details"]'
+
+  - id: conclusion
+    narration: >
+      Sagen er nu oprettet, og du kan
+      tilføje dokumenter og sagsparter.
+    wait_after: 2
+
+teardown:
+  - action: browser.close

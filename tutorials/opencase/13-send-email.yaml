@@ -1,0 +1,145 @@
+# yaml-language-server: $schema=../../schemas/tutorial.schema.json
+version: 1
+
+id: 13-send-email
+title: "Send et dokument med e-mail"
+description: "Sådan sender du et dokuments filer med e-mail og gemmer e-mailen på sagen."
+language: da-DK
+profile: default
+tags: [opencase, dokumenter, email]
+
+# Needs the environment variable DEMO_DOCUMENT_ID: a document with at least one
+# file. The Nextcloud Mail app must be set up for the recording user.
+# The e-mail is really sent: use a test mailbox you control.
+variables:
+  recipient: "opencase@lamotech.dk"
+  subject: "Svar på din ansøgning"
+  message: "Hej. Hermed svar på din ansøgning om byggetilladelse. Med venlig hilsen Byggesagsafdelingen"
+
+speech:
+  voice: da-DK-ChristelNeural
+
+security:
+  allowed_hosts:
+    - test01.opencase.dk
+    - localhost
+
+browser:
+  engine: chrome
+  user_data_dir: "${project_root}/.browser-profile"
+
+setup:
+  - action: browser.launch
+
+  - action: browser.goto
+    url: "${OPENCASE_BASE_URL}/apps/opencase/document/${DEMO_DOCUMENT_ID}"
+
+  - action: browser.wait_for
+    selector: ".opencase-doc-detail__actions .action-item__menutoggle"
+    timeout: 15
+
+steps:
+  - id: introduction
+    narration: >
+      I denne video viser vi, hvordan du sender et dokument med e-mail direkte fra OpenCase.
+    wait_after: 1
+
+  - id: open-dialog
+    narration: >
+      Åbn menuen med de tre prikker på dokumentet
+      <bookmark mark="menu"/>
+      og vælg Send med email.
+      <bookmark mark="send_mail"/>
+    actions:
+      - action: browser.click
+        at: menu
+        selector: ".opencase-doc-detail__actions .action-item__menutoggle"
+      - action: browser.click
+        at: send_mail
+        target:
+          role: menuitem
+          name: "Send med email"
+      - action: browser.wait_for
+        target:
+          role: dialog
+          name: "Send med email"
+
+  - id: recipient
+    narration: >
+      Angiv modtageren.
+      <bookmark mark="to"/>
+      Du kan søge efter sagens parter og kolleger eller skrive en e-mailadresse.
+    actions:
+      - action: browser.type
+        at: to
+        target:
+          placeholder: "Søg efter navn eller email"
+          nth: 0
+        click: true
+        text: "${recipient}"
+        delay_ms: 60
+      - action: browser.press
+        keys: Enter
+
+  - id: subject
+    narration: >
+      Skriv et emne
+      <bookmark mark="subject"/>
+      og en besked.
+      <bookmark mark="message"/>
+    actions:
+      - action: browser.type
+        at: subject
+        selector: 'role=dialog[name="Send med email"] >> input[placeholder="Emne"]'
+        click: true
+        clear: true
+        text: "${subject}"
+        delay_ms: 50
+      - action: browser.type
+        at: message
+        selector: ".opencase-send-email-dialog__editor-content .ProseMirror"
+        click: true
+        text: "${message}"
+        delay_ms: 35
+
+  - id: attachments
+    narration: >
+      Dokumentets filer er vedhæftet automatisk.
+      <bookmark mark="attachments"/>
+      Gem som dokument på sagen
+      <bookmark mark="save_doc"/>
+      er valgt på forhånd, så e-mailen også bliver journaliseret på sagen.
+    actions:
+      - action: browser.hover
+        at: attachments
+        target:
+          text: "Vedhæftede filer"
+          exact: true
+      - action: browser.hover
+        at: save_doc
+        target:
+          text: "Gem som dokument på sagen"
+          exact: true
+
+  - id: send
+    narration: >
+      Klik på Send.
+      <bookmark mark="send"/>
+    actions:
+      - action: browser.click
+        at: send
+        selector: 'role=dialog[name="Send med email"] >> role=button[name="Send"]'
+      - action: browser.wait_for
+        target:
+          role: dialog
+          name: "Send med email"
+        state: hidden
+        timeout: 30
+
+  - id: conclusion
+    narration: >
+      E-mailen er sendt og gemt som et nyt dokument på sagen.
+    wait_after: 2
+
+teardown:
+  - action: browser.close

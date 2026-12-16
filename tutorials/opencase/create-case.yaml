@@ -2,15 +2,22 @@
 version: 1
 
 id: create-case
-title: "Opret en sag i OpenCase"
-description: "Sådan opretter du en ny sag."
+title: "Opret en standardsag i OpenCase"
+description: "Sådan opretter du en ny sag af typen Standard med titel, KLE-nummer, følsomhed og handlingsfacet."
 language: da-DK
 profile: default
 tags: [opencase, sager]
 
+# The select steps pick the option whose text contains these values, so they
+# only need to match the start of the option (e.g. the KLE code).
+# kle and facet must exist in the KLE data loaded in the target environment.
 variables:
   case_title: "Ansøgning om byggetilladelse"
-  case_type: "Borgersag"
+  kle: "02.00.00"
+  sensitivity: "Ikke-fortrolige data"
+  facet: "G01"
+  insight_level: "Intern"
+  summary: "Ansøgning om tilladelse til at opføre en carport på 30 m²."
 
 speech:
   voice: da-DK-ChristelNeural
@@ -37,7 +44,10 @@ setup:
   # Fails with a timeout if the profile is not logged in (or the session expired):
   # log in again in the profile and rerun.
   - action: browser.wait_for
-    selector: '[data-testid="new-case"]'
+    target:
+      role: button
+      name: "Opret"
+      exact: true
     timeout: 15
 
 steps:
@@ -45,41 +55,126 @@ steps:
     narration: >
       Velkommen til OpenCase.
       I denne video viser vi, hvordan du
-      opretter en ny sag.
+      opretter en ny standardsag.
     wait_after: 1
 
-  - id: open-create-case
+  - id: open-create-menu
     narration: >
-      Klik på knappen Ny sag.
-      <bookmark mark="open_dialog"/>
+      Klik på knappen Opret øverst på siden.
+      <bookmark mark="open_menu"/>
+      Her vælger du, hvilken type sag du vil oprette.
     actions:
       - action: browser.click
-        at: open_dialog
-        selector: '[data-testid="new-case"]'
+        at: open_menu
+        target:
+          role: button
+          name: "Opret"
+          exact: true
 
       - action: browser.wait_for
-        selector: '[data-testid="case-title"]'
+        target:
+          role: menuitem
+          name: "Standard"
+          exact: true
+
+  - id: choose-standard
+    narration: >
+      Vælg Standard under Ny sag.
+      <bookmark mark="choose_standard"/>
+    actions:
+      - action: browser.click
+        at: choose_standard
+        target:
+          role: menuitem
+          name: "Standard"
+          exact: true
+
+      - action: browser.wait_for
+        target:
+          placeholder: "Sagstitel"
 
   - id: enter-title
     narration: >
       Indtast først en titel på sagen.
       <bookmark mark="enter_title"/>
+      Organisation og ansvarlig er allerede udfyldt med dine egne oplysninger.
     actions:
       - action: browser.type
         at: enter_title
-        selector: '[data-testid="case-title"]'
+        target:
+          placeholder: "Sagstitel"
+        click: true
         text: "${case_title}"
         delay_ms: 65
 
-  - id: select-case-type
+  - id: select-kle
     narration: >
-      Vælg derefter den relevante sagstype.
-      <bookmark mark="select_type"/>
+      Vælg derefter sagens KLE-nummer,
+      <bookmark mark="select_kle"/>
+      som angiver, hvilket emne sagen handler om.
     actions:
       - action: browser.select
-        at: select_type
-        selector: '[data-testid="case-type"]'
-        value: "${case_type}"
+        at: select_kle
+        target:
+          placeholder: "Vælg KLE-emneord"
+        option:
+          role: option
+          has_text: "${kle}"
+
+  - id: select-sensitivity
+    narration: >
+      Angiv sagens følsomhed.
+      <bookmark mark="select_sensitivity"/>
+      Følsomheden afgør, hvordan sagens oplysninger skal beskyttes.
+    actions:
+      - action: browser.select
+        at: select_sensitivity
+        target:
+          placeholder: "Vælg følsomhed"
+        option:
+          role: option
+          has_text: "${sensitivity}"
+
+  - id: select-facet
+    narration: >
+      Vælg derefter handlingsfacetten,
+      <bookmark mark="select_facet"/>
+      som beskriver, hvilken slags handling sagen drejer sig om.
+    actions:
+      - action: browser.select
+        at: select_facet
+        target:
+          placeholder: "Vælg handlingsfacet"
+        option:
+          role: option
+          has_text: "${facet}"
+
+  - id: select-insight-level
+    narration: >
+      Vælg sagens indsigtsgrad.
+      <bookmark mark="select_insight"/>
+      Indsigtsgraden bestemmer, hvem der kan se sagen.
+    actions:
+      - action: browser.select
+        at: select_insight
+        target:
+          placeholder: "Vælg indsigtsgrad"
+        option:
+          role: option
+          has_text: "${insight_level}"
+
+  - id: enter-summary
+    narration: >
+      Skriv et kort resume af sagen i feltet Sagsresume.
+      <bookmark mark="enter_summary"/>
+      Resumeet giver kolleger et hurtigt overblik over sagen.
+    actions:
+      - action: browser.type
+        at: enter_summary
+        selector: ".ncd-editor__content .ProseMirror"
+        click: true
+        text: "${summary}"
+        delay_ms: 45
 
   - id: save-case
     narration: >
@@ -89,10 +184,14 @@ steps:
     actions:
       - action: browser.click
         at: save
-        selector: '[data-testid="create-case"]'
+        target:
+          role: button
+          name: "Opret sag"
+          exact: true
 
-      - action: browser.wait_for
-        selector: '[data-testid="case-details"]'
+      - action: browser.wait_for_url
+        url: "**/apps/opencase/case/*"
+        timeout: 15
 
   - id: conclusion
     narration: >

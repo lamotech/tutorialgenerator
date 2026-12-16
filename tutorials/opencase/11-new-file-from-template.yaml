@@ -1,0 +1,173 @@
+# yaml-language-server: $schema=../../schemas/tutorial.schema.json
+version: 1
+
+id: 11-new-file-from-template
+title: "Opret en fil fra en skabelon"
+description: "Sådan opretter du et brev fra en skabelon, hvor sagens oplysninger flettes ind automatisk."
+language: da-DK
+profile: default
+tags: [opencase, dokumenter, skabeloner]
+
+# Needs the environment variable DEMO_DOCUMENT_ID: a document that is not final.
+# template must be (part of) the name of a template that exists in the demo
+# environment, and Nextcloud Office must be installed to edit the file.
+variables:
+  template: "Brev til borger"
+  file_name: "Svar på ansøgning"
+
+speech:
+  voice: da-DK-ChristelNeural
+
+security:
+  allowed_hosts:
+    - test01.opencase.dk
+    - localhost
+
+browser:
+  engine: chrome
+  user_data_dir: "${project_root}/.browser-profile"
+
+setup:
+  - action: browser.launch
+
+  - action: browser.goto
+    url: "${OPENCASE_BASE_URL}/apps/opencase/document/${DEMO_DOCUMENT_ID}#tab-files"
+
+  - action: browser.wait_for
+    target:
+      role: button
+      name: "Ny fil"
+      exact: true
+    timeout: 15
+
+steps:
+  - id: introduction
+    narration: >
+      Med skabeloner kan du hurtigt lave breve og andre filer,
+      hvor oplysninger fra sagen og dokumentet flettes ind automatisk.
+      I denne video viser vi, hvordan du opretter en fil fra en skabelon.
+    wait_after: 1
+
+  - id: open-dialog
+    narration: >
+      Gå til fanen Filer på dokumentet,
+      <bookmark mark="tab"/>
+      og klik på Ny fil.
+      <bookmark mark="new"/>
+    actions:
+      - action: browser.click
+        at: tab
+        selector: '.oct > .oct__tab:has-text("Filer")'
+      - action: browser.click
+        at: new
+        target:
+          role: button
+          name: "Ny fil"
+          exact: true
+      - action: browser.wait_for
+        target:
+          role: dialog
+          name: "Ny fil fra skabelon"
+
+  - id: choose-template
+    narration: >
+      Vælg den skabelon, du vil bruge.
+      <bookmark mark="template"/>
+      Du kan skrive en del af navnet for at finde den hurtigere.
+    actions:
+      - action: browser.select
+        at: template
+        target:
+          placeholder: "Søg efter skabelon…"
+        option:
+          role: option
+          has_text: "${template}"
+
+  - id: file-name
+    narration: >
+      Giv filen et navn.
+      <bookmark mark="name"/>
+      Filtypen fra skabelonen bevares.
+    actions:
+      - action: browser.type
+        at: name
+        target:
+          placeholder: "Navn på den nye fil"
+        click: true
+        # Choosing a template fills in its name as the file name: clear it first.
+        clear: true
+        text: "${file_name}"
+        delay_ms: 60
+
+  - id: phrases
+    narration: >
+      Hvis skabelonen bruger fraser, kan du vælge dem her.
+      <bookmark mark="phrases"/>
+      Fraser er standardtekster, der sættes ind i filen.
+    actions:
+      - action: browser.hover
+        at: phrases
+        target:
+          text: "Fraser"
+          exact: true
+
+  - id: create
+    narration: >
+      Klik på Opret og rediger.
+      <bookmark mark="create"/>
+      Filen åbnes i en ny fane,
+      hvor sagens og dokumentets oplysninger allerede er flettet ind . Adresseoplysninger flettes ind når brevet afsendes.
+    actions:
+      - action: browser.click
+        at: create
+        target:
+          role: button
+          name: "Opret og rediger"
+      - action: browser.switch_tab
+        latest: true
+        wait_timeout: 15
+      # Euro-Office runs in nested frames (#euroofficeFrame > frameEditor). Wait until the
+      # document is drawn and the loading mask is gone (about 3-4 s on test01).
+      - action: browser.wait_for
+        target:
+          css: "#editor_sdk canvas"
+          nth: 0
+          frame: ["#euroofficeFrame", 'iframe[name="frameEditor"]']
+        timeout: 45
+      - action: browser.wait_for
+        target:
+          css: ".asc-loadmask"
+          nth: 0
+          frame: ["#euroofficeFrame", 'iframe[name="frameEditor"]']
+        state: hidden
+        timeout: 45
+
+  - id: show-editor
+    narration: >
+      Her kan du rette og skrive videre i filen.
+      Ændringerne gemmes automatisk.
+    wait_before: 1
+    wait_after: 2
+
+  - id: back
+    narration: >
+      Når du er færdig, lukker du fanen
+      <bookmark mark="close"/>
+      og vender tilbage til OpenCase, hvor filen nu ligger på dokumentet.
+    actions:
+      - action: keyboard.press
+        at: close
+        keys: "ctrl+w"
+      - action: browser.switch_tab
+        index: 0
+      - action: browser.wait_for
+        selector: '.opencase-file-list__name:has-text("${file_name}")'
+        timeout: 15
+
+  - id: conclusion
+    narration: >
+      Nu ved du, hvordan du opretter filer fra skabeloner.
+    wait_after: 2
+
+teardown:
+  - action: browser.close

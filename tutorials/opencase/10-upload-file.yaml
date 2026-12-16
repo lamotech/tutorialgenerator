@@ -1,0 +1,117 @@
+# yaml-language-server: $schema=../../schemas/tutorial.schema.json
+version: 1
+
+id: 10-upload-file
+title: "Upload en fil til et dokument"
+description: "Sådan lægger du en fil fra din computer på et dokument."
+language: da-DK
+profile: default
+tags: [opencase, dokumenter, filer]
+
+# Needs the environment variable DEMO_DOCUMENT_ID: the id of a document that is
+# not final (the number in /apps/opencase/document/<id>).
+# The file is chosen in the operating system's file dialog by typing its full
+# path, so this tutorial records the real Windows file dialog.
+variables:
+  upload_path: "${tutorial_dir}\\assets\\ansoegning-carport.pdf"
+  upload_name: "ansoegning-carport.pdf"
+
+speech:
+  voice: da-DK-ChristelNeural
+
+security:
+  allowed_hosts:
+    - test01.opencase.dk
+    - localhost
+
+browser:
+  engine: chrome
+  user_data_dir: "${project_root}/.browser-profile"
+
+setup:
+  - action: browser.launch
+
+  - action: browser.goto
+    url: "${OPENCASE_BASE_URL}/apps/opencase/document/${DEMO_DOCUMENT_ID}"
+
+  - action: browser.wait_for
+    selector: ".opencase-doc-detail__actions"
+    timeout: 15
+
+steps:
+  - id: introduction
+    narration: >
+      I denne video viser vi, hvordan du lægger en fil fra din computer på et dokument.
+    wait_after: 1
+
+  - id: open-files
+    narration: >
+      Åbn dokumentet, og gå til fanen Filer.
+      <bookmark mark="tab"/>
+    actions:
+      - action: browser.click
+        at: tab
+        selector: '.oct > .oct__tab:has-text("Filer")'
+      - action: browser.wait_for
+        target:
+          role: button
+          name: "Upload fil"
+
+  - id: choose-file
+    narration: >
+      Klik på Upload fiil.
+      <bookmark mark="upload"/>
+      Find filen på din computer,
+      <bookmark mark="path"/>
+      og klik på Åbn.
+      <bookmark mark="open"/>
+    actions:
+      - action: browser.click
+        at: upload
+        target:
+          role: button
+          name: "Upload fil"
+      - action: keyboard.type
+        at: path
+        text: "${upload_path}"
+        delay_ms: 20
+      - action: keyboard.press
+        at: open
+        keys: enter
+
+  - id: uploaded
+    narration: >
+      Filen bliver nu uploadet
+      <bookmark mark="done"/>
+      og vises i listen over dokumentets filer.
+      Du kan vælge flere filer på én gang, og et dokument kan have lige så mange filer, du har brug for.
+    actions:
+      - action: browser.wait_for
+        at: done
+        selector: '.opencase-file-list__name:has-text("${upload_name}")'
+        timeout: 20
+
+  - id: file-menu
+    narration: >
+      Menuen ved siden af filen
+      <bookmark mark="menu"/>
+      giver dig mulighed for at hente, omdøbe, dele og slette filen
+      og se tidligere versioner.
+      <bookmark mark="close_menu"/>
+    actions:
+      - action: browser.click
+        at: menu
+        target:
+          selector: '.opencase-file-list__item:has-text("${upload_name}") .action-item__menutoggle'
+          nth: -1
+      - action: browser.press
+        at: close_menu
+        keys: Escape
+
+  - id: conclusion
+    narration: >
+      Nu ved du, hvordan du uploader filer til et dokument.
+    wait_after: 2
+
+teardown:
+  - action: browser.close

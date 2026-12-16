@@ -167,7 +167,8 @@ class AutomationSession:
             ctx.effect_time = self.clock.now()
             return
         assert match is not None
-        self.mouse.move_to(*match.center)
+        x, y = match.center
+        self.mouse.move_to(x + action.dx, y + action.dy)
         ctx.wait_for_effect()
         if name == "click":
             self.mouse.click(action.button, 2 if action.double else 1)

@@ -1,0 +1,127 @@
+# yaml-language-server: $schema=../../schemas/tutorial.schema.json
+version: 1
+
+id: 16-search-cases
+title: "Søg efter sager"
+description: "Sådan finder du sager ud fra titel, sagsnummer, sagstype og andre oplysninger."
+language: da-DK
+profile: default
+tags: [opencase, søgning, sager]
+
+# query and case_type should find at least one case in the demo environment.
+variables:
+  query: "byggetilladelse"
+  case_type: "Standard"
+
+speech:
+  voice: da-DK-ChristelNeural
+
+security:
+  allowed_hosts:
+    - test01.opencase.dk
+    - localhost
+
+browser:
+  engine: chrome
+  user_data_dir: "${project_root}/.browser-profile"
+
+setup:
+  - action: browser.launch
+
+  - action: browser.goto
+    url: "${OPENCASE_BASE_URL}/apps/opencase/"
+
+  - action: browser.wait_for
+    target:
+      role: button
+      name: "Opret"
+      exact: true
+    timeout: 15
+
+steps:
+  - id: introduction
+    narration: >
+      Når du leder efter en bestemt sag, kan du søge på sagens oplysninger.
+      I denne video viser vi, hvordan du søger efter sager.
+    wait_after: 1
+
+  - id: open-search
+    narration: >
+      Klik på Søg i menuen
+      <bookmark mark="search"/>
+      og vælg Sager.
+      <bookmark mark="cases"/>
+    actions:
+      - action: browser.click
+        at: search
+        selector: '#app-navigation-vue >> text="Søg"'
+      - action: browser.click
+        at: cases
+        selector: '#app-navigation-vue a[href$="/search/cases"]'
+      - action: browser.wait_for_url
+        url: "**/search/cases"
+
+  - id: criteria
+    narration: >
+      Her kan du søge på mange forskellige oplysninger,
+      for eksempel organisation, år, status, KLE-nummer og ansvarlig sagsbehandler.
+      Skriv en del af sagens titel eller sagsnummeret i feltet Søgetekst.
+      <bookmark mark="text"/>
+    actions:
+      - action: browser.type
+        at: text
+        target:
+          placeholder: "Sagsnummer eller titel…"
+        click: true
+        text: "${query}"
+        delay_ms: 80
+
+  - id: case-type
+    narration: >
+      Vi afgrænser også til en bestemt sagstype.
+      <bookmark mark="type"/>
+    actions:
+      - action: browser.select
+        at: type
+        target:
+          placeholder: "Alle sagstyper"
+        option:
+          role: option
+          has_text: "${case_type}"
+
+  - id: run-search
+    narration: >
+      Klik på Søg.
+      <bookmark mark="run"/>
+      Sagerne, der passer på dine kriterier, vises i listen.
+    actions:
+      - action: browser.click
+        at: run
+        target:
+          role: button
+          name: "Søg"
+          exact: true
+      - action: browser.wait_for
+        selector: ".ocfs-cases__row"
+        timeout: 15
+
+  - id: open-case
+    narration: >
+      Klik på en sag for at åbne den.
+      <bookmark mark="open"/>
+    actions:
+      - action: browser.click
+        at: open
+        target:
+          selector: ".ocfs-cases__row"
+          nth: 0
+      - action: browser.wait_for_url
+        url: "**/apps/opencase/case/*"
+
+  - id: conclusion
+    narration: >
+      Med knappen Nulstil på søgesiden rydder du alle felter og kan starte en ny søgning.
+    wait_after: 2
+
+teardown:
+  - action: browser.close

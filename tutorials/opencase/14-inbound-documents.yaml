@@ -1,0 +1,133 @@
+# yaml-language-server: $schema=../../schemas/tutorial.schema.json
+version: 1
+
+id: 14-inbound-documents
+title: "Behandl indkommende dokumenter"
+description: "Sådan finder du et indkommende dokument og journaliserer det på en eksisterende sag."
+language: da-DK
+profile: default
+tags: [opencase, dokumenter, indkommende]
+
+# Needs the environment variable DEMO_CASE_NUMBER: the case number of an open
+# demo case, e.g. 2026-00004.
+# The first document in the inbound list is moved to that case, so each
+# recording uses up one inbound document: import a new one before recording again.
+
+speech:
+  voice: da-DK-ChristelNeural
+
+security:
+  allowed_hosts:
+    - test01.opencase.dk
+    - localhost
+
+browser:
+  engine: chrome
+  user_data_dir: "${project_root}/.browser-profile"
+
+setup:
+  - action: browser.launch
+
+  - action: browser.goto
+    url: "${OPENCASE_BASE_URL}/apps/opencase/"
+
+  - action: browser.wait_for
+    target:
+      role: button
+      name: "Opret"
+      exact: true
+    timeout: 15
+
+steps:
+  - id: introduction
+    narration: >
+      Indkommende dokumenter er dokumenter, som OpenCase har modtaget,
+      for eksempel via digital post, en fælles postkasse eller Fordelingskomponenten,
+      men som endnu ikke er lagt på en sag.
+      I denne video viser vi, hvordan du behandler dem.
+    wait_after: 1
+
+  - id: open-list
+    narration: >
+      Klik på Indkommende dokumenter i menuen.
+      <bookmark mark="inbound"/>
+      Her ser du de dokumenter, der venter på at blive behandlet,
+      med titel, type, organisation og modtagelsesdato.
+    actions:
+      - action: browser.click
+        at: inbound
+        selector: '#app-navigation-vue a[href$="/inbound"]'
+      # Wait for the first (top-most) row: the list has several rows.
+      - action: browser.wait_for
+        target:
+          selector: ".opencase-inbound__row"
+          nth: 0
+        timeout: 15
+
+  - id: open-document
+    narration: >
+      Klik på et dokument for at åbne det.
+      <bookmark mark="open"/>
+      Under fanen Filer kan du læse indholdet,
+      <bookmark mark="files"/>
+      så du véd, hvilken sag det hører til.
+    actions:
+      - action: browser.click
+        at: open
+        target:
+          selector: ".opencase-inbound__row"
+          nth: 0
+      - action: browser.wait_for_url
+        url: "**/apps/opencase/document/*"
+      - action: browser.click
+        at: files
+        selector: '.oct > .oct__tab:has-text("Filer")'
+
+  - id: journalize
+    narration: >
+      Åbn menuen med de tre prikker
+      <bookmark mark="menu"/>
+      og vælg Journaliseer på eksisterende sag.
+      <bookmark mark="journalize"/>
+      Hvis der ikke findes en sag i forvejen, kan du i stedet vælge Journaliseer på ny sag.
+    actions:
+      - action: browser.click
+        at: menu
+        selector: ".opencase-doc-detail__actions .action-item__menutoggle"
+      - action: browser.click
+        at: journalize
+        target:
+          role: menuitem
+          name: "Journaliser på eksisterende sag"
+
+  - id: case-number
+    narration: >
+      Angiv sagsnummeret på den sag, dokumentet skal lægges på,
+      <bookmark mark="number"/>
+      og klik på Journaliseer.
+      <bookmark mark="confirm"/>
+    actions:
+      - action: browser.type
+        at: number
+        target:
+          placeholder: "F.eks. 2026-00004"
+        click: true
+        text: "${DEMO_CASE_NUMBER}"
+        delay_ms: 80
+      - action: browser.click
+        at: confirm
+        selector: 'role=dialog[name="Journaliser på eksisterende sag"] >> role=button[name="Journaliser"]'
+      - action: browser.wait_for
+        target:
+          role: dialog
+          name: "Journaliser på eksisterende sag"
+        state: hidden
+        timeout: 15
+
+  - id: conclusion
+    narration: >
+      Dokumentet ligger nu på sagen og er fjernet fra listen over indkommende dokumenter.
+    wait_after: 2
+
+teardown:
+  - action: browser.close

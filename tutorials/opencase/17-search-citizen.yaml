@@ -1,0 +1,143 @@
+# yaml-language-server: $schema=../../schemas/tutorial.schema.json
+version: 1
+
+id: 17-search-citizen
+title: "Søg efter en borger"
+description: "Sådan finder du en borger og ser borgerens sager og dokumenter."
+language: da-DK
+profile: default
+tags: [opencase, søgning, borger]
+
+# Needs the environment variable DEMO_CITIZEN_CPR: the CPR number of a fictional
+# test citizen who is a party on at least one case.
+
+speech:
+  voice: da-DK-ChristelNeural
+
+security:
+  allowed_hosts:
+    - test01.opencase.dk
+    - localhost
+
+browser:
+  engine: chrome
+  user_data_dir: "${project_root}/.browser-profile"
+
+setup:
+  - action: browser.launch
+
+  - action: browser.goto
+    url: "${OPENCASE_BASE_URL}/apps/opencase/"
+
+  - action: browser.wait_for
+    target:
+      role: button
+      name: "Opret"
+      exact: true
+    timeout: 15
+
+steps:
+  - id: introduction
+    narration: >
+      Med borgersøgningen kan du se alle de sager og dokumenter,
+      en borger er part i.
+    wait_after: 1
+
+  - id: open-search
+    narration: >
+      Klik på Søg i menuen
+      <bookmark mark="search"/>
+      og vælg Borger.
+      <bookmark mark="citizen"/>
+    actions:
+      - action: browser.click
+        at: search
+        selector: '#app-navigation-vue >> text="Søg"'
+      - action: browser.click
+        at: citizen
+        selector: '#app-navigation-vue a[href$="/search/citizen"]'
+      - action: browser.wait_for
+        target:
+          placeholder: "Søg på CPR-nummer"
+
+  - id: enter-cpr
+    narration: >
+      Du kan søge på CPR-nummer, navn eller adresse.
+      Her søger vi på CPR-nummer.
+      <bookmark mark="cpr"/>
+      Klik på Søg.
+      <bookmark mark="run"/>
+      Søger du på CPR-nummer, åbnes borgeren automatisk.
+    actions:
+      - action: browser.type
+        at: cpr
+        target:
+          placeholder: "Søg på CPR-nummer"
+        click: true
+        text: "${DEMO_CITIZEN_CPR}"
+        delay_ms: 80
+        sensitive: true
+      - action: browser.click
+        at: run
+        target:
+          role: button
+          name: "Søg"
+          exact: true
+      # An exact CPR match opens the citizen directly (no result list).
+      - action: browser.wait_for
+        selector: ".ocs-citizen__card"
+        timeout: 15
+
+  - id: open-citizen
+    narration: >
+      Øverst
+      <bookmark mark="card"/>
+      ser du borgerens oplysninger som adresse, telefon og e-mail.
+      Hvis borgeren har beskyttet adresse, vises den først, når du klikker på den.
+    actions:
+      - action: browser.hover
+        at: card
+        selector: ".ocs-citizen__card"
+
+  - id: citizen-tabs
+    narration: >
+      Under Dokumenter
+      <bookmark mark="documents"/>
+      ser du de dokumenter borgeren er afsender eller modtager af.
+      Under Sager
+      <bookmark mark="cases"/>
+      ser du de sager, borgeren er part i, og hvilken rolle borgeren har.
+    actions:
+      # Ends on Sager: the "Opret sag" button is only shown on that tab.
+      - action: browser.click
+        at: documents
+        selector: '.oct > .oct__tab:has-text("Dokumenter")'
+      - action: browser.click
+        at: cases
+        selector: '.oct > .oct__tab:has-text("Sager")'
+      - action: browser.wait_for
+        target:
+          role: button
+          name: "Opret sag"
+          exact: true
+
+  - id: create-case
+    narration: >
+      Med knappen Opret sag
+      <bookmark mark="create"/>
+      kan du oprette en ny sag, hvor borgeren automatisk bliver primær part
+    actions:
+      - action: browser.hover
+        at: create
+        target:
+          role: button
+          name: "Opret sag"
+          exact: true
+
+  - id: conclusion
+    narration: >
+      Nu ved du, hvordan du finder en borger og borgerens sager i OpenCase.
+    wait_after: 2
+
+teardown:
+  - action: browser.close

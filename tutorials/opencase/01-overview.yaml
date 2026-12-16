@@ -1,0 +1,245 @@
+# yaml-language-server: $schema=../../schemas/tutorial.schema.json
+version: 1
+
+id: 01-overview
+title: "Rundtur i OpenCase"
+description: "Et overblik over startsiden, menuen og knapperne i toppen af OpenCase."
+language: da-DK
+profile: default
+tags: [opencase, kom-godt-i-gang]
+
+speech:
+  voice: da-DK-ChristelNeural
+
+security:
+  allowed_hosts:
+    - test01.opencase.dk
+    - localhost
+
+browser:
+  engine: chrome
+  user_data_dir: "${project_root}/.browser-profile"
+
+setup:
+  - action: browser.launch
+
+  - action: browser.goto
+    url: "${OPENCASE_BASE_URL}/apps/opencase/"
+
+  - action: browser.wait_for
+    target:
+      role: button
+      name: "Opret"
+      exact: true
+    timeout: 15
+
+steps:
+  - id: introduction
+    narration: >
+      Velkommen til OpenCase.
+      I denne video får du en kort rundtur i programmet,
+      så du véd, hvor du finder de vigtigste funktioner.
+    wait_after: 1
+
+  - id: start-page
+    narration: >
+      Når du åbner OpenCase, kommer du til startsiden.
+      <bookmark mark="shortcuts"/>
+      Her finder du hurtige genveje til dine sager, indkommende dokumenter og søgning.
+      <bookmark mark="suggested"/>
+      Under Foreslået arbejde ser du de opgaver, der venter på dig.
+    actions:
+      - action: browser.hover
+        at: shortcuts
+        target:
+          text: "Hurtige genveje"
+      - action: browser.hover
+        at: suggested
+        target:
+          text: "Foreslået arbejde"
+
+  # Each list page loads slowly (0.7-2.3 s on test01). A step that opens a list ends by
+  # waiting for the list; the narration describing it is in the next step, so speech and
+  # picture stay in sync however long the loading takes.
+  - id: menu-cases
+    narration: >
+      I menuen til venstre finder du dine sager.
+      <bookmark mark="open_cases"/>
+      Klik på Sager for at folde punktet ud.
+      <bookmark mark="my_cases"/>
+    actions:
+      - action: browser.click
+        at: open_cases
+        selector: '#app-navigation-vue >> text="Sager" >> visible=true'
+      - action: browser.click
+        at: my_cases
+        selector: '#app-navigation-vue a[href$="/my-cases"]'
+      - action: browser.wait_for_url
+        url: "**/my-cases"
+      # The list loads after the page opens: wait for the rows (or the empty message)
+      # so the next step's narration only starts when the list is visible.
+      - action: browser.wait_for
+        target:
+          css: ".opencase-my-cases__row, .opencase-my-cases .empty-content"
+          nth: 0
+
+  - id: my-cases
+    narration: >
+      Under Mine sager ser du de sager, du er ansvarlig for.
+
+  - id: menu-documents
+    narration: >
+      På samme måde finder du dine dokumenter under Dokumenter.
+      <bookmark mark="open_docs"/>
+      Klik på Mine dokumenter.
+      <bookmark mark="my_docs"/>
+    actions:
+      - action: browser.click
+        at: open_docs
+        selector: '#app-navigation-vue >> text="Dokumenter" >> visible=true'
+      - action: browser.click
+        at: my_docs
+        selector: '#app-navigation-vue a[href$="/my-documents"]'
+      - action: browser.wait_for_url
+        url: "**/my-documents"
+      # The list loads after the page opens: wait for the rows (or the empty message)
+      # so the next step's narration only starts when the list is visible.
+      - action: browser.wait_for
+        target:
+          css: ".opencase-my-documents__row, .opencase-my-documents .empty-content"
+          nth: 0
+
+  - id: my-documents
+    narration: >
+      Her ser du de dokumenter, du selv har oprettet.
+      Klik derefter på Seneste.
+      <bookmark mark="recent"/>
+    actions:
+      - action: browser.click
+        at: recent
+        selector: '#app-navigation-vue a[href$="/recent"]'
+      - action: browser.wait_for_url
+        url: "**/recent"
+      # The list loads after the page opens: wait for the rows (or the empty message)
+      # so the next step's narration only starts when the list is visible.
+      - action: browser.wait_for
+        target:
+          css: ".opencase-recent__row, .opencase-recent .empty-content"
+          nth: 0
+
+  - id: recent
+    narration: >
+      Under Seneste finder du de sager og dokumenter, du senest har arbejdet med.
+      <break time="700ms"/>
+      Klik på Favoritter.
+      <bookmark mark="favorites"/>
+    actions:
+      - action: browser.click
+        at: favorites
+        selector: '#app-navigation-vue a[href$="/favorites"]'
+      - action: browser.wait_for_url
+        url: "**/favorites"
+      # The list loads after the page opens: wait for the rows (or the empty message)
+      # so the next step's narration only starts when the list is visible.
+      - action: browser.wait_for
+        target:
+          css: ".opencase-favorites__row, .opencase-favorites .empty-content"
+          nth: 0
+
+  - id: favorites
+    narration: >
+      Her ser du de sager og dokumenter, du har markeret med en stjerne.
+      Klik på Delt med mig.
+      <bookmark mark="shared"/>
+    actions:
+      - action: browser.click
+        at: shared
+        selector: '#app-navigation-vue a[href$="/shared"]'
+      - action: browser.wait_for_url
+        url: "**/shared"
+      # The list loads after the page opens: wait for the rows (or the empty message)
+      # so the next step's narration only starts when the list is visible.
+      - action: browser.wait_for
+        target:
+          css: ".opencase-shared__row, .opencase-shared .empty-content"
+          nth: 0
+
+  - id: shared
+    narration: >
+      Her ser du det, kolleger har delt med dig.
+      Klik på Indkommende dokumenter.
+      <bookmark mark="inbound"/>
+    actions:
+      - action: browser.click
+        at: inbound
+        selector: '#app-navigation-vue a[href$="/inbound"]'
+      - action: browser.wait_for_url
+        url: "**/inbound"
+      # The list loads after the page opens: wait for the rows (or the empty message)
+      # so the next step's narration only starts when the list is visible.
+      - action: browser.wait_for
+        target:
+          css: ".opencase-inbound__row, .opencase-inbound .empty-content"
+          nth: 0
+
+  - id: inbound
+    narration: >
+      Indkommende dokumenter er dokumenter, der er modtaget, men endnu ikke lagt på en sag.
+
+  - id: menu-search
+    narration: >
+      Klik på Søg
+      <bookmark mark="search"/>
+      for at se de forskellige søgninger.
+      Du kan søge i fritekst, i sager og dokumenter
+      og efter borgere, virksomheder, ejendomme, medarbejdere og organisationer.
+    actions:
+      - action: browser.click
+        at: search
+        selector: '#app-navigation-vue >> text="Søg"'
+      - action: browser.hover
+        selector: '#app-navigation-vue a[href$="/search"]'
+
+  - id: top-bar
+    narration: >
+      Øverst på siden finder du knappen Opret.
+      <bookmark mark="create"/>
+      <break time="700ms"/>
+      Her opretter du nye sager af de forskellige sagstyper.
+      <bookmark mark="close_menu"/>
+      Ved siden af finder du Adviseringer,
+      <bookmark mark="notifications"/>
+      hvor du kan følge med i ændringer på dine sager.
+    actions:
+      - action: browser.click
+        at: create
+        target:
+          role: button
+          name: "Opret"
+          exact: true
+      - action: browser.press
+        at: close_menu
+        keys: Escape
+      - action: browser.hover
+        at: notifications
+        target:
+          role: button
+          name: "Adviseringer"
+
+  - id: back-home
+    narration: >
+      Du kommer altid tilbage til startsiden ved at klikke på Startside.
+      <bookmark mark="home"/>
+    actions:
+      - action: browser.click
+        at: home
+        selector: '#app-navigation-vue >> text="Startside"'
+
+  - id: conclusion
+    narration: >
+      Det var rundturen.
+      I de næste videoer viser vi, hvordan du opretter og arbejder med sager og dokumenter.
+    wait_after: 2
+
+teardown:
+  - action: browser.close

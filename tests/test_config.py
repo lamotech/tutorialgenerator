@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 from pathlib import Path
 
 import pytest
@@ -145,8 +147,10 @@ def test_build_cli_overrides() -> None:
 
 
 def test_example_tutorials_are_valid(project_root: Path) -> None:
-    env = {"OPENCASE_BASE_URL": "http://localhost:8080", "OPENCASE_USERNAME": "demo", "OPENCASE_PASSWORD": "pw-123"}
     for path in sorted((project_root / "tutorials").rglob("*.yaml")):
+        # Environment variables (upper-case ${NAME}) get a dummy value; the base URL must be an allowed host.
+        names = set(re.findall(r"\$\{([A-Z][A-Z0-9_]*)\}", path.read_text(encoding="utf-8")))
+        env = {name: "123" for name in names} | {"OPENCASE_BASE_URL": "http://localhost:8080"}
         from tutorial_generator.validation import validate_tutorial
 
         resolved = load_tutorial(path, project_root, environ=env)

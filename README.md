@@ -132,7 +132,7 @@ tutorials/x.yaml: 2 validation problem(s):
 | `speech` | `provider: azure` (`mock`), `voice: da-DK-ChristelNeural`, `rate`, `pitch`, `volume`, `cache: true`, `cache_dir: cache/speech`, `mode: postprocess` (`live`), `sample_rate: 48000`, `max_retries: 4`, `pronunciations: {}` |
 | `browser` | `engine: chromium` (`chrome`, `msedge`), `headless: false`, `maximize: true`, `zoom: 100`, `interaction: physical` (`playwright`), `typing: playwright` (`os`), `test_id_attribute: data-testid`, `locale`, `args`, `user_data_dir`, `ignore_https_errors` |
 | `mouse` | `movement_duration: 0.7`, `movement_style: ease_in_out`, `curvature: 0.08`, `highlight_clicks: true`, `highlight_color: "#FFCC00"`, `highlight_radius: 24`, `highlight_duration: 0.4`, `pre_move_margin: 0.15` |
-| `keyboard` | `typing_delay_ms: 65`, `jitter: 0.25`, `unicode_method: sendinput` (`clipboard`) |
+| `keyboard` | `typing_delay_ms: 65`, `jitter: 0.25`, `unicode_method: sendinput`, `click_settle: 0.3` (pause between clicking into a field and typing) (`clipboard`) |
 | `desktop` | `backend: uia` (`win32`), `close_owned_on_failure: true` |
 | `recording` | `provider: obs` (`none`), `scene: Tutorial`, `restore_scene: true`, `width: 1920`, `height: 1080`, `fps: 30`, `format: mkv`, `strict_resolution: false` |
 | `video` | `codec: libx264`, `quality: 20` (CRF), `preset: medium`, `audio_bitrate: 192k`, `subtitles: true`, `embed_subtitles: true`, `burn_subtitles: false`, `normalize_audio: true`, `loudness_target: -16`, `noise_floor: null` (e.g. `-70`), `width/height/fps` (default = recording) |
@@ -248,10 +248,10 @@ Element targets (`target:`; `selector:` is a CSS shorthand) – give exactly one
 | `browser.fill` | target, `value` (instant, for setup) |
 | `browser.select` | target, `value` / `label` / `index` (native `<select>`), or `value`/`label`/`option: {target}` (custom dropdowns: opens the dropdown, then clicks the option; default option locator is `role=option` with that name) |
 | `browser.press` | `keys` (`Enter`, `Control+S`, `["ctrl", "s"]`), optional target, `presses` |
-| `browser.scroll` | optional target, `delta_y`, `delta_x`, `duration`, `into_view` |
-| `browser.wait_for` | target + `state` (`visible`, `hidden`, `attached`, `detached`) and/or `load_state` |
+| `browser.scroll` | optional target, `delta_y`, `delta_x`, `duration`, `into_view` (smooth wheel scroll just far enough to show the whole target, e.g. a list below the window edge) |
+| `browser.wait_for` | target + `state` (`visible`, `hidden`, `attached`, `detached`) and/or `load_state`. Without `nth` several matches are fine: `visible`/`attached` wait for any match, `hidden`/`detached` until no match is left |
 | `browser.wait_for_url` | `url` (glob, e.g. `**/cases/*`) or `url_regex` |
-| `browser.switch_tab` | `index`, `url_contains`, `title_contains` or `latest: true`; `wait_timeout` |
+| `browser.switch_tab` | `index`, `url_contains`, `title_contains` or `latest: true` (the newest tab opened since the last switch; with `wait_timeout` it waits for that tab to appear, e.g. after a click that opens a PDF in a new tab); `wait_timeout` |
 | `browser.assert` | optional target + `visible`, `enabled`, `checked`, `text`, `contains_text`, `value`, `count`, `url_contains`, `url_regex`, `title_contains` |
 | `browser.screenshot` | `path`, `full_page`, optional target (saved in the run's `screenshots/`) |
 | `browser.close` | – (closes only a browser launched by this run; CDP connections are just disconnected) |
@@ -264,6 +264,13 @@ of Chromium's render widget and `devicePixelRatio`, so browser chrome, window po
 multiple monitors, mixed DPI and browser zoom are handled. Native `<select>` popups are
 drawn by the OS and cannot be automated reliably: the cursor moves to the control, the
 click is highlighted and the option is selected through the DOM.
+
+Without `position`, the cursor aims at the centre of the element's *visible* part, so hovering
+a panel taller than the window points at the middle of what is on screen. Every target point
+(also one given by `position`) is kept at least 8 px inside the page area, so the cursor never
+reaches the screen edge and never brings up an auto-hidden Windows taskbar; when a point is
+moved inside, the log says so. To point at a specific spot of a large element, use a more
+specific selector or `position`.
 
 `interaction: playwright` uses Playwright's synthetic mouse instead (headless/CI use;
 not visible in recordings).
@@ -354,6 +361,9 @@ and restores the previous clipboard text afterwards.
 ```
 
 `image.click` (`button`, `double`), `image.hover`, `image.wait_for` (`state: appear|disappear`).
+`image.click` and `image.hover` take `dx`/`dy`: pixels right/down from the centre of the match,
+e.g. `dy: 34` to click in the line below a captured piece of text (canvas-based editors such as
+Euro-Office have no selectable text elements).
 On failure a screenshot is written to `logs/diagnostics/...`. Prefer UI Automation or
 browser selectors; images are a fallback. Capture templates with `tutorialgen inspect capture`.
 
@@ -416,6 +426,26 @@ provider settings – never credentials. `--no-cache` bypasses, `tutorialgen cac
 narration through the speakers (useful for previews); the final video still uses the
 generated WAV files and the recording's own audio is discarded unless
 `video.keep_recording_audio: true`, so narration is never duplicated.
+
+### Trying voices
+
+`scripts/voice_test.py` synthesizes a sample text with several voices, rates and pitches,
+using the profile's pronunciations, saves the WAV files in `output/voice-test/<timestamp>/`
+and plays them one after another:
+
+```powershell
+.venv\Scripts\python scripts\voice_test.py --list                     # voices for da-DK
+.venv\Scripts\python scripts\voice_test.py                            # all voices, sample text
+.venv\Scripts\python scripts\voice_test.py --voice da-DK-JeppeNeural --rate -10% --rate 0% --pitch -2st
+.venv\Scripts\python scripts\voice_test.py --tutorial tutorials\opencase\01-overview.yaml --step introduction
+```
+
+For each voice it reports whether bookmarks and word timings come back. Tutorials need
+bookmarks for timed actions (`at: <bookmark>`); without word timings subtitle timing is only
+estimated (spread evenly over each sentence). On
+2026-12-14 the `da-DK-ChristelNeural` and `da-DK-JeppeNeural` voices reported both, while
+the newer `…:DragonLatestNeural` and `…:MAI-Voice-2.1` voices reported neither. Those voices
+fail with tutorials that use bookmarks.
 
 ## 7. OBS Studio setup
 
@@ -588,7 +618,8 @@ drivers later. See `IMPLEMENTATION_PLAN.md` for design decisions and
 | `the workstation is locked` | Unlock Windows; keep the session active (disable screen lock during runs). Remote Desktop sessions must stay open and unminimized. |
 | Clicks land next to elements | Check `tutorialgen doctor` (DPI); keep browser zoom at 100% unless needed; avoid moving the browser during runs. Mixed-DPI setups work, but record on one monitor. |
 | `element may be covered` warning | Another element (overlay, toast, sticky header) is on top of the target – wait for it to disappear first (`browser.wait_for state: hidden`). |
-| Timing deviation warnings | The application was slow; add explicit `browser.wait_for` steps before scheduled actions or increase `pre_move_margin`. |
+| Timing deviation warnings | The application was slow; add explicit `browser.wait_for` steps before scheduled actions or increase `pre_move_margin`. A bookmark at the very start of a step's narration also gives a pointer action no time to move: put it after the first word or two. |
+| `timed out` on an element that a previous step showed | The previous step left the page in another state (another tab or view, a closed dialog, a navigation). Check the failure screenshot in `logs/diagnostics/`, and end the previous step where the next one expects to start. |
 | Azure `authentication failed` | Check `AZURE_SPEECH_KEY`/`AZURE_SPEECH_REGION` (`tutorialgen doctor`). |
 | OBS `already recording` | Stop the existing recording manually; TutorialGenerator never stops recordings it did not start. |
 | Resolution mismatch warning | Align OBS canvas/output with `recording.width/height`, or set `recording.strict_resolution: true` to make it an error. |

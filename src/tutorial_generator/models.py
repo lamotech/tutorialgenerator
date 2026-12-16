@@ -177,6 +177,11 @@ class MouseSettings(StrictModel):
 class KeyboardSettings(StrictModel):
     typing_delay_ms: int = Field(65, ge=0, le=2000, description="Delay between typed characters in milliseconds.")
     jitter: float = Field(0.25, ge=0, le=1, description="Random variation of the typing delay (fraction).")
+    click_settle: float = Field(
+        0.3, ge=0, le=5,
+        description="Pause between clicking into a field and typing. Some web apps move focus or reset the "
+        "field right after the click, which would swallow the first keystrokes.",
+    )
     unicode_method: Literal["sendinput", "clipboard"] = Field(
         "sendinput",
         description="Unicode input mechanism: Windows SendInput (default) or clipboard paste (clipboard is restored).",
@@ -982,7 +987,13 @@ class _ImageBase(WindowSpec, ActionBase):
         return self.path
 
 
-class ImageClick(_ImageBase):
+class _ImagePointer(_ImageBase):
+    dx: int = Field(0, description="Pixels to the right of the match's centre to point at (negative = left).")
+    dy: int = Field(0, description="Pixels below the match's centre to point at (negative = above), "
+                    "e.g. to click in the line under a piece of text.")
+
+
+class ImageClick(_ImagePointer):
     action: Literal["image.click"]
     button: Literal["left", "right", "middle"] = Field("left")
     double: bool = Field(False, description="Double-click instead of single click.")
@@ -990,7 +1001,7 @@ class ImageClick(_ImageBase):
     pointer: ClassVar[bool] = True
 
 
-class ImageHover(_ImageBase):
+class ImageHover(_ImagePointer):
     action: Literal["image.hover"]
     pre_move: bool = Field(True)
     idempotent: ClassVar[bool] = True
